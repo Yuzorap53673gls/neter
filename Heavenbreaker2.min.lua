@@ -43,7 +43,7 @@ copyMerge(CFG,Store.HB2_CFG or {})
 if type(Store.HB2_MACRO)=="table" then
 for i=1,5 do if type(Store.HB2_MACRO[i])=="string" then MSLOTS[i]=Store.HB2_MACRO[i] end end
 end
-local ST={cons={},esp={},itemEsp={},target=nil,thumbs={},ken={}, rec=false,rect=0,recsteps={},playing=false,playStop=false, cap=nil,drop=nil,dropT=0,macroBox=nil, fps=60,frames=0,fpsT=0,ping=0, flashT=0,dodgeT=0,skillT=0,m1T=0,skillIdx=0, lastDash=0,water=nil,flyBv=nil,noclip={},ncOn=false, lb=nil,seenAnim={},animT=0,dead=false,baseSpeed=16,baseJump=50, autoT={buso=0,ken=0,v3=0,v4=0,pvp=0},hud=nil,fov=nil,logoOk=false}
+local ST={cons={},esp={},itemEsp={},target=nil,thumbs={},ken={}, rec=false,rect=0,recsteps={},playing=false,playStop=false, cap=nil,drop=nil,dropT=0,macroBox=nil, fps=60,frames=0,fpsT=0,ping=0, flashT=0,dodgeT=0,skillT=0,m1T=0,skillIdx=0, lastDash=0,water=nil,flyBv=nil,noclip={},ncOn=false, lb=nil,seenAnim={},animT=0,dead=false,baseSpeed=16,baseJump=50, autoT={buso=0,ken=0,v3=0,v4=0,pvp=0},hud=nil,fov=nil,logoOk=false,pvpUnknown=false}
 local FN={}
 local function saveCfg()
 Store.HB2_CFG={}
@@ -93,7 +93,7 @@ local function m1()
 if type(mouse1click)=="function" then
 if pcall(mouse1click) then return end
 end
-pcall(function() local vim=game:GetService("VirtualInputManager") vim:SendMouseButtonEvent(0,0,0,true,game,0) task.wait(0.03) vim:SendMouseButtonEvent(0,0,0,false,game,0) end)
+pcall(function() local vim=game:GetService("VirtualInputManager") local x,y=0,0 pcall(function() local uis=game:GetService("UserInputService") local p=uis:GetMouseLocation() x,y=p.X,p.Y end) vim:SendMouseButtonEvent(x,y,0,true,game,0) task.wait(0.03) vim:SendMouseButtonEvent(x,y,0,false,game,0) end)
 end
 local function hasWord(s,list)
 s=string.lower(tostring(s or ""))
@@ -1334,7 +1334,7 @@ FN.autoBuso=autoBuso
 FN.autoKen=autoKen
 FN.autoV3=autoV3
 FN.autoV4=autoV4
-task.spawn(function() while Store.HB2_RUNNING and gui.Parent do pcall(function() local now=os.clock() if CFG.AutoKen and now-(ST.autoT.ken or 0)>3 then ST.autoT.ken=now if plrKen(LP)~=true then press("K") end end if CFG.AutoPvp and now-(ST.autoT.pvp or 0)>2.5 then ST.autoT.pvp=now if plrPvp(LP)~=true then clickPvp() end end end) task.wait(0.5) end end)
+task.spawn(function() while Store.HB2_RUNNING and gui.Parent do pcall(function() local now=os.clock() if CFG.AutoKen and now-(ST.autoT.ken or 0)>3 then ST.autoT.ken=now if plrKen(LP)~=true then press("K") end end if CFG.AutoPvp and now-(ST.autoT.pvp or 0)>2.5 then ST.autoT.pvp=now local on=plrPvp(LP) if on==false then ST.pvpUnknown=false clickPvp() elseif on==nil and not ST.pvpUnknown then ST.pvpUnknown=true clickPvp() end end end) task.wait(0.5) end end)
 conn(LP.Idled,function() if not CFG.AntiAfk then return end pcall(function() local vu=game:GetService("VirtualUser") vu:CaptureController() vu:ClickButton2(Vector2.new()) end) end)
 task.spawn(function() local cg=game:GetService("CoreGui") while Store.HB2_RUNNING and gui.Parent do if CFG.Rejoin then local ok,off=pcall(function() local pr=cg:FindFirstChild("RobloxPromptGui") local ov=pr and pr:FindFirstChild("promptOverlay") if ov and #ov:GetChildren()>0 then return true end return false end) if ok and off then pcall(function() TPS:Teleport(game.PlaceId,LP) end) break end end task.wait(2) end end)
 local function refreshSlot()
@@ -1413,15 +1413,17 @@ local fxSaved=nil
 local function fpsBoost(on)
 if on then
 if not fxSaved then
-fxSaved={shadow=L.GlobalShadows,diff=L.EnvironmentDiffuseScale,spec=L.EnvironmentSpecularScale}
+local q=nil
+pcall(function() q=settings().Rendering.QualityLevel end)
+fxSaved={shadow=L.GlobalShadows,diff=L.EnvironmentDiffuseScale,spec=L.EnvironmentSpecularScale,quality=q}
 end
 pcall(function() L.GlobalShadows=false L.EnvironmentDiffuseScale=0 L.EnvironmentSpecularScale=0 end)
 pcall(function() settings().Rendering.QualityLevel=1 end)
 else
 if fxSaved then
-pcall(function() L.GlobalShadows=fxSaved.shadow L.EnvironmentDiffuseScale=fxSaved.diff L.EnvironmentSpecularScale=fxSaved.spec end)
+pcall(function() L.GlobalShadows=fxSaved.shadow L.EnvironmentDiffuseScale=fxSaved.diff L.EnvironmentSpecularScale=fxSaved.spec if fxSaved.quality then settings().Rendering.QualityLevel=fxSaved.quality end end)
+fxSaved=nil
 end
-pcall(function() settings().Rendering.QualityLevel=10 end)
 end
 end
 FN.fpsBoost=fpsBoost
@@ -1455,6 +1457,10 @@ for _,e in pairs(ST.esp) do pcall(dropEsp,e) end
 ST.esp={}
 for _,e in pairs(ST.itemEsp) do pcall(function() if e.bg then e.bg:Destroy() end end) end
 ST.itemEsp={}
+pcall(fly,false)
+pcall(noclip,false)
+pcall(function() local h=hum() if h then if CFG.SpeedOn then h.WalkSpeed=ST.baseSpeed or 16 end if CFG.JumpOn then h.JumpPower=ST.baseJump or 50 end end end)
+pcall(fpsBoost,false)
 if flyBv then pcall(function() flyBv:Destroy() end) flyBv=nil end
 pcall(function() if ST.fov then ST.fov:Destroy() end end)
 pcall(function() if gui then gui:Destroy() end end)
@@ -1483,7 +1489,7 @@ ncSaved={}
 if CFG.SpeedOn then applySpeed() end
 if CFG.JumpOn then applyJump() end
 if CFG.Fly then task.wait(0.35) fly(true) end
-task.delay(1.2,function() if not Store.HB2_RUNNING then return end if CFG.AutoBuso then autoBuso(true) end if CFG.AutoKen then autoKen(true) end if CFG.AutoV4 then autoV4(true) elseif CFG.AutoV3 then autoV3(true) end if CFG.AutoPvp then clickPvp() end end)
+task.delay(1.2,function() if not Store.HB2_RUNNING then return end if CFG.AutoBuso then autoBuso(true) end if CFG.AutoKen then autoKen(true) end if CFG.AutoV4 then autoV4(true) elseif CFG.AutoV3 then autoV3(true) end if CFG.AutoPvp then ST.pvpUnknown=false clickPvp() end end)
 end
 conn(LP.CharacterAdded,onChar)
 if LP.Character then task.spawn(function() pcall(onChar,LP.Character) end) end
