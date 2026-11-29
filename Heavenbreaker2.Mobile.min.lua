@@ -16,7 +16,7 @@ local U2=UDim2.new UD=UDim.new C=Color3.fromRGB F=Enum.Font EIT=Enum.UserInputTy
 local AC=C(226,54,74) GD=C(255,199,64) GR=C(46,204,113) BG=C(21,18,25)
 local PN=C(15,13,19) RW=C(32,28,37) RV=C(42,36,48) TX=C(240,236,241) MU=C(152,144,154)
 local LOGO="https://raw.githubusercontent.com/Yuzorap53673gls/neter/a50af84/hb2-logo.png"
-local CFG={ Aim=false,AimMode="FOV",FOV=180,ShowFOV=false,Sticky=true,AimPart="Head", Prediction=0.165,Smooth=4,WallCheck=false,TargetHud=false,LockCam=false,Rotate=false, AimSkill=false,AimGun=false,LockKey="L",TargetKey="L",LockInRange=true,FlashStep=false,FlashDist=14,TeamCheck=true,FriendCheck=true, M1=false,M1Range=25,M1Ken=false,M1Fruit=false,AutoSkill=false,SkillRange=100, BreakKen=false,BreakKey="X",AutoWeapon=false,SkillDelay=0.25,WeaponPref="",SkillKeys="Z X C V F", Dodge=false,DodgeTargetOnly=false,DodgeDist=90,WatchRange=150,DodgeCd=1,DodgeProj=false, Esp=false,EspRange=350,Outline=true,OutlineColor="Vermelho",Avatar=true,Name=true,Level=true,Island=true, Health=true,Distance=true,FruitEsp=false,ChestEsp=false, Water=false,SpeedOn=false,Speed=200,JumpOn=false,Jump=100, DashOn=false,DashLen=80,ExtraDash=150,DashKey="Q",InfJump=false,Noclip=false,Fly=false,FlySpeed=120, AutoBuso=false,AutoKen=false,AutoV3=false,AutoV4=false,AutoPvp=false,AutoPvpOnDeath=false,SkipSafe=false, MenuSize=1.15,MenuKey="LeftControl",Lang="Português",FpsBoost=false,AntiAfk=false,Rejoin=false,Notify=true, MacroSpeed=1,MacroLoop=false,MacroSlot="1",RecordKey="F6",PlayKey="F7",MacroStopNoTarget=true, PadShow=true,PadSize=1,PadAlpha=0.7,PadSkills=true,PadM1=true,PadMacro=true,PadMove=true, Vibro=true,AutoLockTarget=true, }
+local CFG={ Aim=false,AimMode="FOV",FOV=180,ShowFOV=false,Sticky=true,AimPart="Head", Prediction=0.165,Smooth=4,WallCheck=false,TargetHud=false,LockCam=false,Rotate=false, AimSkill=false,AimGun=false,LockInRange=true,FlashStep=false,FlashDist=14,TeamCheck=true,FriendCheck=true, M1=false,M1Range=25,M1Ken=false,M1Fruit=false,AutoSkill=false,SkillRange=100, BreakKen=false,AutoWeapon=false,SkillDelay=0.25,WeaponPref="",SkillKeys="Z X C V F", Dodge=false,DodgeTargetOnly=false,DodgeDist=90,WatchRange=150,DodgeCd=1,DodgeProj=false, Esp=false,EspRange=350,Outline=true,OutlineColor="Vermelho",Avatar=true,Name=true,Level=true,Island=true, Health=true,Distance=true,FruitEsp=false,ChestEsp=false,AutoCollectFruit=false,AutoChestFarm=false,CollectRange=180, Water=false,SpeedOn=false,Speed=200,JumpOn=false,Jump=100, DashOn=false,DashLen=80,ExtraDash=150,InfJump=false,Noclip=false,Fly=false,FlySpeed=120, AutoBuso=false,AutoKen=false,AutoV3=false,AutoV4=false,AutoPvp=false,AutoPvpOnDeath=false,SkipSafe=false, MenuSize=1.15,Lang="Português",FpsBoost=false,AntiAfk=false,Rejoin=false,Notify=true, MacroSpeed=1,MacroLoop=false,MacroSlot="1",MacroStopNoTarget=true, Vibro=true,AutoLockTarget=true, }
 local MSLOTS={"2 Z | 1.5 M1 | 2.2 Sword X","","","",""}
 local function copyMerge(dst,src)
 if type(src)~="table" then return end
@@ -25,7 +25,7 @@ end
 pcall(function() if isfile and readfile and isfile("Heavenbreaker2_Mobile.json") then local d=HS:JSONDecode(readfile("Heavenbreaker2_Mobile.json")) if type(d)=="table" then copyMerge(CFG,d.cfg or {}) if type(d.macro)=="table" then for i=1,5 do if type(d.macro[i])=="string" then MSLOTS[i]=d.macro[i] end end end end end end)
 copyMerge(CFG,Store.HB2M_CFG or {})
 if type(Store.HB2M_MACRO)=="table" then for i=1,5 do if type(Store.HB2M_MACRO[i])=="string" then MSLOTS[i]=Store.HB2M_MACRO[i] end end end
-local ST={cons={},esp={},itemEsp={},target=nil,lockedTarget=nil,ken={},thumbs={}, rec=false,recsteps={},recLast=0,playing=false,playStop=false,macroBox=nil,skipFocus=false, fov=nil,hud=nil,logo=nil,logoOk=false,fps=60,infoFps=nil,infoPing=nil,infoPlayers=nil,infoTarget=nil, flashT=0,dodgeT=0,skillT=0,m1T=0,skillIdx=0,weaponT=0,lastDash=0,flyBv=nil,ncSaved={}, baseSpeed=16,baseJump=50,autoT={buso=0,ken=0,v3=0,v4=0,pvp=0},pvpUnknown=false, capDone=0,pad=nil,padButtons={},dragPad=nil,savePending=false}
+local ST={cons={},esp={},itemEsp={},target=nil,lockedTarget=nil,ken={},thumbs={}, rec=false,recsteps={},recLast=0,playing=false,playStop=false,macroBox=nil,skipFocus=false, fov=nil,hud=nil,logo=nil,logoOk=false,fps=60,infoFps=nil,infoPing=nil,infoPlayers=nil,infoTarget=nil, flashT=0,dodgeT=0,skillT=0,m1T=0,skillIdx=0,weaponT=0,lastDash=0,flyBv=nil,ncSaved={}, baseSpeed=16,baseJump=50,autoT={buso=0,ken=0,v3=0,v4=0,pvp=0},pvpUnknown=false,flyUp=false,flyDown=false, capDone=0,pad=nil,padButtons={},dragPad=nil,savePending=false}
 local FN={}
 local function saveCfg()
 Store.HB2M_CFG={}
@@ -307,14 +307,6 @@ local function close() if ST.drop then pcall(function() ST.drop:Destroy() end) S
 conn(r.MouseButton1Click,function() close() local w=math.max(r.AbsoluteSize.X,160) local h=#options*34+8 local x=math.clamp(r.AbsolutePosition.X,8,VPS.X-w-8) local y=math.min(r.AbsolutePosition.Y+r.AbsoluteSize.Y+2,VPS.Y-h-8) local pop=mk("Frame",gui,{Size=U2(0,w,0,h),Position=U2(0,x,0,y),BackgroundColor3=PN,ZIndex=500}) mk("UICorner",pop,{CornerRadius=UD(0,10)}) mk("UIStroke",pop,{Color=GD,Thickness=1,Transparency=.5}) mk("UIListLayout",pop,{Padding=UD(0,2),SortOrder=Enum.SortOrder.LayoutOrder}) mk("UIPadding",pop,{PaddingTop=UD(0,4),PaddingLeft=UD(0,4),PaddingRight=UD(0,4)}) for i,opt in ipairs(options) do local on=(tostring(CFG[key])==opt) local b=mk("TextButton",pop,{Size=U2(1,0,0,32),BackgroundColor3=on and RV or PN,Text=opt,Font=F.GothamMedium,TextSize=13,TextColor3=on and GD or TX,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=i,ZIndex=501}) mk("UICorner",b,{CornerRadius=UD(0,6)}) mk("UIPadding",b,{PaddingLeft=UD(0,10)}) conn(b.MouseButton1Click,function() CFG[key]=opt val.Text=opt saveCfg() close() if cb then pcall(cb,opt) end end) end ST.drop=pop end)
 return r
 end
-local function bind(par,label,key,en)
-local r=row(par,46)
-tx(lab(r,label),label,en or label)
-local b=mk("TextButton",r,{Size=U2(0,124,0,28),Position=U2(1,-138,.5,-14),BackgroundColor3=RV,Text=tostring(CFG[key]),Font=F.GothamBold,TextSize=12,TextColor3=GD})
-mk("UICorner",b,{CornerRadius=UD(0,7)})
-conn(b.MouseButton1Click,function() ST.cap={field=key,btn=b} b.Text="..." end)
-return r
-end
 local function inputBox(par,label,get,set,ph,en,h)
 ord=ord+1
 local r=mk("Frame",par,{Size=U2(1,0,0,h or 82),BackgroundColor3=RW,LayoutOrder=ord})
@@ -356,7 +348,7 @@ mk("TextLabel",f,{Size=U2(1,-20,0,28),Position=U2(0,10,0,24),Text=tostring(b),Fo
 task.delay(d or 4,function() pcall(function() f:Destroy() end) end)
 end
 ST.pushToast=pushToast
-conn(UIS.InputBegan,function(i,gpe) if ST.drop then local pop=ST.drop local a=pop.AbsolutePosition s=pop.AbsoluteSize local mx,my=i.Position.X,i.Position.Y if not (mx>=a.X and mx<=a.X+s.X and my>=a.Y and my<=a.Y+s.Y) then pcall(function() pop:Destroy() end) ST.drop=nil end end if ST.cap then if i.UserInputType==EIT.MouseButton1 or i.UserInputType==EIT.Touch then ST.cap.btn.Text=tostring(CFG[ST.cap.field]) ST.cap=nil ST.capDone=os.clock() return end if i.UserInputType==EIT.Keyboard and not gpe then ST.cap.btn.Text=i.KeyCode.Name CFG[ST.cap.field]=i.KeyCode.Name ST.cap=nil ST.capDone=os.clock() saveCfg() end end end)
+conn(UIS.InputBegan,function(i,gpe) if ST.drop then local pop=ST.drop local a=pop.AbsolutePosition s=pop.AbsoluteSize local mx,my=i.Position.X,i.Position.Y if not (mx>=a.X and mx<=a.X+s.X and my>=a.Y and my<=a.Y+s.Y) then pcall(function() pop:Destroy() end) ST.drop=nil end end end)
 local pgA=newPage("Mira")
 sect(pgA,"MIRA","AIM")
 tog(pgA,"Ativar Mira (Aimbot)","Aim",nil,"Enable Targeting")
@@ -369,8 +361,6 @@ drop(pgA,"Parte do Corpo","AimPart",{"Head","Torso"},nil,"Target Part")
 slider(pgA,"Predição de Movimento","Prediction",0,0.5,0.005,nil,"Prediction")
 slider(pgA,"Suavização","Smooth",1,20,1,nil,"Smoothness")
 tog(pgA,"Travar Câmera (Instantâneo)","LockCam",nil,"Lock Camera")
-bind(pgA,"Tecla Travar Câmera","LockKey","Lock Camera Key")
-bind(pgA,"Tecla Fixar Alvo","TargetKey","Lock Target Key")
 tog(pgA,"Fixar Alvo somente em Range","LockInRange",nil,"Lock Target In Range")
 tog(pgA,"Aimbot de Skills","AimSkill",nil,"Skill Aimbot")
 tog(pgA,"Aimbot de Armas / Tiro","AimGun",nil,"Gun Aimbot")
@@ -392,13 +382,10 @@ tog(pgC,"Auto Skill","AutoSkill",nil,"Auto Skill")
 slider(pgC,"Alcance das Skills","SkillRange",10,400,5,nil,"Skill Range"," st")
 slider(pgC,"Velocidade das Skills","SkillDelay",0.1,1,0.05,nil,"Skill Speed"," s")
 tog(pgC,"Quebrar Ken Primeiro","BreakKen",nil,"Break Ken First")
-bind(pgC,"Tecla Quebra Ken","BreakKey","Ken Break Key")
 tog(pgC,"Auto Trocar Arma","AutoWeapon",nil,"Auto Change Weapon")
 inputBox(pgC,"Armas Preferidas (separadas por vírgula)",function() return CFG.WeaponPref end,function(t) CFG.WeaponPref=t saveCfg() end,"Ex: Saber, Dragon Sword","Preferred Weapons",76)
 inputBox(pgC,"Teclas de Skill do Auto Skill",function() return CFG.SkillKeys end,function(t) CFG.SkillKeys=t saveCfg() end,"Z X C V F","Skill Keys",76)
 sect(pgC,"MACRO RÁPIDO","QUICK MACRO")
-bind(pgC,"Tecla de Gravação","RecordKey","Record Key")
-bind(pgC,"Tecla de Reprodução","PlayKey","Play Key")
 btn(pgC,"Gravar / Parar",function() FN.record() end,"Record / Stop")
 btn(pgC,"Reproduzir / Parar",function() FN.play() end,"Play / Stop")
 btn(pgC,"Limpar Slot Atual",function() FN.clearSlot() end,"Clear Current Slot")
@@ -428,7 +415,13 @@ tog(pgV,"Mostrar Distância","Distance",nil,"Show Distance")
 sect(pgV,"ESP DE ITENS","ITEM ESP")
 tog(pgV,"ESP de Frutas","FruitEsp",nil,"Fruit ESP")
 tog(pgV,"ESP de Baús","ChestEsp",nil,"Chest ESP")
-note(pgV,"O ESP mostra nome, nível, ilha e vida. Ajuste a distância para ver só quem está perto.","ESP shows name, level, island and health. Adjust the range to see only nearby players.",56)
+sect(pgV,"COLETA","COLLECT")
+tog(pgV,"Coletar Frutas Automaticamente","AutoCollectFruit",nil,"Auto Collect Fruits")
+tog(pgV,"Farm de Baús (Voa e Coleta)","AutoChestFarm",nil,"Auto Chest Farm")
+slider(pgV,"Distância de Coleta","CollectRange",40,500,10,nil,"Collect Range"," st")
+btn(pgV,"Coletar Fruta Agora",function() FN.collectFruit() end,"Collect Fruit Now")
+btn(pgV,"Armazenar Fruta",function() FN.storeFruit() end,"Store Fruit")
+note(pgV,"O ESP mostra só frutas dropadas no chão (nome + distância). O farm de baús voa até cada baú, coleta e repete até você desligar.","ESP shows only fruits dropped on the ground (name + distance). Chest farm flies to each chest, collects and repeats until you turn it off.",56)
 local pgM=newPage("Movimento")
 sect(pgM,"MOVIMENTO","MOVEMENT")
 tog(pgM,"Andar Sobre a Água","Water",nil,"Walk On Water")
@@ -455,8 +448,6 @@ tog(pgM,"Atacar na Safe Zone (Skip Safe)","SkipSafe",nil,"Kill Players In Safe Z
 note(pgM,"No celular use os botões BUSO, KEN, V3/V4 e PVP do painel touch. O voo usa o botão FLY e o direcional do Roblox.","On mobile use the BUSO, KEN, V3/V4 and PVP buttons on the touch pad. Fly uses the FLY button and the Roblox movement controls.",56)
 local pgK=newPage("Macro")
 sect(pgK,"GRAVAÇÃO","RECORDING")
-bind(pgK,"Tecla de Gravação","RecordKey","Record Key")
-bind(pgK,"Tecla de Reprodução","PlayKey","Play Key")
 btn(pgK,"Gravar / Parar",function() FN.record() end,"Record / Stop")
 btn(pgK,"Reproduzir / Parar",function() FN.play() end,"Play / Stop")
 sect(pgK,"SLOTS","SLOTS")
@@ -477,15 +468,9 @@ slider(pgS,"Tamanho do Menu","MenuSize",0.7,1.3,0.05,function(v) uisc.Scale=v en
 drop(pgS,"Idioma","Lang",{"Português","English"},function() applyLang() end,"Language")
 tog(pgS,"Notificações","Notify",nil,"Notifications")
 tog(pgS,"Vibração ao Tocar","Vibro",nil,"Tap Vibration")
-sect(pgS,"PAINEL TOUCH","TOUCH PAD")
-tog(pgS,"Mostrar Painel","PadShow",function(v) FN.refreshPad() end,"Show Pad")
-slider(pgS,"Tamanho do Painel","PadSize",0.7,1.5,0.05,function() FN.refreshPad() end,"Pad Size","x")
-slider(pgS,"Transparência dos Botões","PadAlpha",0.25,1,0.05,function() FN.refreshPad() end,"Pad Transparency","")
-tog(pgS,"Botões de Skill (Z X C V F)","PadSkills",function() FN.refreshPad() end,"Skill Buttons")
-tog(pgS,"Botão M1","PadM1",function() FN.refreshPad() end,"M1 Button")
-tog(pgS,"Botões de Macro","PadMacro",function() FN.refreshPad() end,"Macro Buttons")
-tog(pgS,"Botões de Movimento","PadMove",function() FN.refreshPad() end,"Move Buttons")
+sect(pgS,"CONTROLE","CONTROL")
 tog(pgS,"Fixar Alvo Automaticamente","AutoLockTarget",nil,"Auto Lock Target")
+note(pgS,"O painel touch foi removido. Para abrir o menu, toque no botão H2 na tela. Use Auto Skill, Auto M1 e o macro para atacar.","The touch pad was removed. Tap the H2 button on screen to open the menu. Use Auto Skill, Auto M1 and the macro to attack.",52)
 sect(pgS,"DESEMPENHO","PERFORMANCE")
 tog(pgS,"FPS Boost","FpsBoost",function(v) FN.fpsBoost(v) end,"FPS Boost")
 tog(pgS,"Anti-AFK","AntiAfk",nil,"Anti AFK")
@@ -494,7 +479,7 @@ sect(pgS,"SISTEMA","SYSTEM")
 btn(pgS,"Salvar Configurações",function() FN.saveNow() end,"Save Settings")
 btn(pgS,"Copiar Loader",function() FN.copyLoader() end,"Copy Loader")
 btn(pgS,"Descarregar Script",function() FN.unload() end,"Unload Script")
-note(pgS,"Tudo fica salvo em Heavenbreaker2_Mobile.json. Arraste o painel touch para reposicioná-lo.","Everything is saved to Heavenbreaker2_Mobile.json. Drag the touch pad to reposition it.",52)
+note(pgS,"Tudo fica salvo em Heavenbreaker2_Mobile.json. O menu abre/fecha pelo botão H2 na tela.","Everything is saved to Heavenbreaker2_Mobile.json. The menu opens/closes with the H2 button on screen.",52)
 local pgI=newPage("Info")
 local infoLogo=mk("ImageLabel",pgI,{Size=U2(1,-30,0,150),BackgroundTransparency=1,Image="",ScaleType=Enum.ScaleType.Fit,LayoutOrder=ord})
 ord=ord+1
@@ -511,8 +496,8 @@ ord=ord+1
 local infoTarget=tx(mk("TextLabel",pgI,{Size=U2(1,0,0,20),Text="Alvo: nenhum",Font=F.GothamBold,TextSize=12,TextColor3=GD,LayoutOrder=ord}),"Alvo: nenhum","Target: none")
 ord=ord+1
 ST.infoFps=infoFps ST.infoPing=infoPing ST.infoPlayers=infoPlayers ST.infoTarget=infoTarget
-sect(pgI,"PAINEL TOUCH","TOUCH PAD")
-note(pgI,"M1 ataca • Z X C V F são skills • BUSO/KEN/V3/V4 ativam haki • PVP entra no modo PvP • DASH teleporta • LOCK fixa o alvo • REC/PLAY gravam e repetem o combo.","M1 attacks • Z X C V F are skills • BUSO/KEN/V3/V4 activate haki • PVP enables PvP • DASH teleports • LOCK pins the target • REC/PLAY record and replay the combo.",70)
+sect(pgI,"COMO USAR","HOW TO USE")
+note(pgI,"Sem botões de teclado: use Auto M1, Auto Skill e Macro na aba Combate. Toque no botão H2 na tela para abrir/fechar o menu.","No keyboard binds: use Auto M1, Auto Skill and Macro on the Combat tab. Tap the H2 button on screen to open/close the menu.",70)
 note(pgI,"Feito para Blox Fruits. Use com responsabilidade.","Made for Blox Fruits. Use responsibly.",40)
 do
 local function tryLogo()
@@ -733,6 +718,33 @@ local l=mk("TextLabel",bg,{Size=U2(1,0,1,0),BackgroundColor3=PN,BackgroundTransp
 mk("UICorner",l,{CornerRadius=UD(0,5)})
 return bg,l
 end
+local BADN={"dealer","npc","vendor","shop","gacha","storage","caixa","caixas"}
+local function isDroppedFruit(o)
+if not o or o==LP.Character then return false end
+if not (o:IsA("Tool") or o:IsA("Model") or o:IsA("BasePart")) then return false end
+local nm=string.lower(o.Name)
+if not hasWord(nm,FRUITS) then return false end
+if hasWord(nm,BADN) then return false end
+local par=o.Parent
+if par then
+local pn=string.lower(par.Name)
+if par:IsA("Player") or hasWord(pn,BADN) or hasWord(pn,{"character","playergui","backpack"}) then return false end
+end
+local part=o:IsA("BasePart") and o or o:FindFirstChildWhichIsA("BasePart",true)
+if not part then return false end
+if part:FindFirstAncestorOfClass("Backpack") then return false end
+return true
+end
+FN.droppedFruits=function()
+local out={}
+for _,o in ipairs(workspace:GetDescendants()) do
+if isDroppedFruit(o) then
+local p=o:IsA("BasePart") and o or o:FindFirstChildWhichIsA("BasePart",true)
+if p then table.insert(out,{obj=o,part=p,name=o.Name}) end
+end
+end
+return out
+end
 local function scanItems()
 local me=hrp()
 if not me then return end
@@ -740,19 +752,21 @@ local seen={}
 for _,o in ipairs(workspace:GetDescendants()) do
 if o:IsA("BasePart") or o:IsA("Model") then
 local nm=string.lower(o.Name)
-local isF=CFG.FruitEsp and hasWord(nm,FRUITS)
+local isF=(CFG.FruitEsp or CFG.AutoCollectFruit) and isDroppedFruit(o)
 local isC=CFG.ChestEsp and (string.find(nm,"chest",1,true) or string.find(nm,"bau",1,true) or string.find(nm,"baú",1,true))
 if isF or isC then
 local part=o:IsA("BasePart") and o or o:FindFirstChildWhichIsA("BasePart",true)
 if part and (part.Position-me.Position).Magnitude<=math.min(tonumber(CFG.EspRange) or 350,600) then
 seen[o]=true
 local e=ST.itemEsp[o]
+local d=math.floor((part.Position-me.Position).Magnitude)
 if not e then
-local bg,l=itemLabel(isF and "FRUTA • "..o.Name or "BAÚ • "..o.Name,isF and GR or GD)
+local bg,l=itemLabel(isF and o.Name.."  ["..d.." st]" or "BAÚ • "..o.Name,isF and GR or GD)
 bg.Parent=part
 e={bg=bg,label=l}
 ST.itemEsp[o]=e
 end
+pcall(function() e.label.Text=isF and o.Name.."  ["..d.." st]" or "BAÚ • "..o.Name end)
 end
 end
 end
@@ -899,7 +913,7 @@ if CFG.AutoSkill and me and d<=(tonumber(CFG.SkillRange) or 100) then
 if os.clock()-(ST.skillT or 0)>=(tonumber(CFG.SkillDelay) or 0.25) then
 ST.skillT=os.clock()
 if CFG.AimSkill then snapAim() end
-if CFG.BreakKen and plrKen(t)==true then press(CFG.BreakKey)
+if CFG.BreakKen and plrKen(t)==true then press("X")
 else
 local keys=skillKeys()
 ST.skillIdx=((ST.skillIdx or 0)%#keys)+1
@@ -1002,6 +1016,14 @@ if not h then return end
 h.WalkSpeed=CFG.SpeedOn and math.clamp(tonumber(CFG.Speed) or 200,1,1000) or (ST.baseSpeed or 16)
 end
 FN.applySpeed=applySpeed
+local speedConn=nil
+local function watchSpeed()
+if speedConn then pcall(function() speedConn:Disconnect() end) speedConn=nil end
+local h=hum()
+if not h then return end
+pcall(function() speedConn=h:GetPropertyChangedSignal("WalkSpeed"):Connect(function() if Store.HB2M_RUNNING and CFG.SpeedOn and h.Parent then local want=math.clamp(tonumber(CFG.Speed) or 200,1,1000) if math.abs(h.WalkSpeed-want)>0.5 then h.WalkSpeed=want end end end) end)
+end
+FN.watchSpeed=watchSpeed
 local function applyJump()
 local h=hum()
 if not h then return end
@@ -1030,6 +1052,11 @@ ST.ncSaved={}
 end
 end
 FN.noclip=noclip
+local flyObj=nil
+local function setFlyVel(v)
+if not flyObj then return end
+pcall(function() if flyObj:IsA("LinearVelocity") then flyObj.VectorVelocity=v else flyObj.Velocity=v end end)
+end
 local function fly(on)
 if on==nil then on=CFG.Fly end
 if on then
@@ -1040,15 +1067,16 @@ CFG.Fly=false
 notify(T("Voo","Fly"),T("Personagem não encontrado","Character not found"),2.5)
 return
 end
-if ST.flyBv then pcall(function() ST.flyBv:Destroy() end) ST.flyBv=nil end
-ST.flyBv=Instance.new("BodyVelocity")
-ST.flyBv.Name="HB2M_Fly"
-ST.flyBv.MaxForce=Vector3.new(100000,100000,100000)
-ST.flyBv.Velocity=Vector3.zero
-ST.flyBv.Parent=me
+if flyObj then pcall(function() flyObj:Destroy() end) flyObj=nil end
+local ok=pcall(function() local att=Instance.new("Attachment") att.Name="HB2M_FlyAtt" att.Parent=me local lv=Instance.new("LinearVelocity") lv.Name="HB2M_Fly" lv.Attachment0=att lv.MaxForce=100000 lv.VectorVelocity=Vector3.zero lv.Parent=me flyObj=lv end)
+if not ok or not flyObj then
+pcall(function() local bv=Instance.new("BodyVelocity") bv.Name="HB2M_Fly" bv.MaxForce=Vector3.new(1e5,1e5,1e5) bv.Velocity=Vector3.zero bv.Parent=me flyObj=bv end)
+end
 h.PlatformStand=true
 else
-if ST.flyBv then pcall(function() ST.flyBv:Destroy() end) ST.flyBv=nil end
+if flyObj then pcall(function() flyObj:Destroy() end) flyObj=nil end
+local me=hrp()
+if me then pcall(function() local a=me:FindFirstChild("HB2M_FlyAtt") if a then a:Destroy() end end) end
 local h=hum()
 if h then
 h.PlatformStand=false
@@ -1057,37 +1085,54 @@ end
 end
 end
 FN.fly=fly
-conn(RS.RenderStepped,function() if not Store.HB2M_RUNNING then return end if CFG.Fly and ST.flyBv and ST.flyBv.Parent then local c=camera() if c then local dir=Vector3.zero if UIS:IsKeyDown(KC.W) then dir=dir+c.CFrame.LookVector end if UIS:IsKeyDown(KC.S) then dir=dir-c.CFrame.LookVector end if UIS:IsKeyDown(KC.A) then dir=dir-c.CFrame.RightVector end if UIS:IsKeyDown(KC.D) then dir=dir+c.CFrame.RightVector end if UIS:IsKeyDown(KC.Space) then dir=dir+Vector3.new(0,1,0) end if UIS:IsKeyDown(KC.LeftShift) then dir=dir-Vector3.new(0,1,0) end ST.flyBv.Velocity=dir.Magnitude>0 and dir.Unit*(tonumber(CFG.FlySpeed) or 120) or Vector3.zero end end end)
+conn(RS.RenderStepped,function() if not Store.HB2M_RUNNING then return end if CFG.SpeedOn then local h=hum() local want=math.clamp(tonumber(CFG.Speed) or 200,1,1000) if h and h.Parent and math.abs(h.WalkSpeed-want)>0.5 then h.WalkSpeed=want end end if CFG.Fly then if not flyObj or not flyObj.Parent then pcall(fly,true) else local h=hum() local c=camera() local dir=Vector3.zero if c then if UIS:IsKeyDown(KC.W) then dir=dir+c.CFrame.LookVector end if UIS:IsKeyDown(KC.S) then dir=dir-c.CFrame.LookVector end if UIS:IsKeyDown(KC.A) then dir=dir-c.CFrame.RightVector end if UIS:IsKeyDown(KC.D) then dir=dir+c.CFrame.RightVector end if UIS:IsKeyDown(KC.Space) or ST.flyUp then dir=dir+Vector3.new(0,1,0) end if UIS:IsKeyDown(KC.LeftShift) or ST.flyDown then dir=dir-Vector3.new(0,1,0) end end if h then local md=h.MoveDirection if md.Magnitude>0.1 then dir=dir+md end end setFlyVel(dir.Magnitude>0 and dir.Unit*(tonumber(CFG.FlySpeed) or 120) or Vector3.zero) end end end)
 local function dash(extra)
 local me=hrp()
 local h=hum()
 if not me or not h then return end
 local c=camera()
 local dir=h.MoveDirection
-if dir.Magnitude<0.1 then dir=c and c.CFrame.LookVector or Vector3.new(0,0,-1) end
+if dir.Magnitude<0.1 then dir=c and c.CFrame.LookVector or me.CFrame.LookVector end
 dir=Vector3.new(dir.X,0,dir.Z)
-if dir.Magnitude<0.1 then return end
+if dir.Magnitude<0.1 then
+local f=me.CFrame.LookVector
+dir=Vector3.new(f.X,0,f.Z)
+end
+if dir.Magnitude<0.1 then dir=Vector3.new(0,0,-1) end
 dir=dir.Unit
-local dist=extra and (tonumber(CFG.ExtraDash) or 90) or (tonumber(CFG.DashLen) or 80)
-pcall(function() me.CFrame=me.CFrame+dir*dist+Vector3.new(0,1.5,0) end)
+local dist=extra and (tonumber(CFG.ExtraDash) or 150) or (tonumber(CFG.DashLen) or 80)
+pcall(function() me.CFrame=CFrame.new(me.Position+dir*dist+Vector3.new(0,1.5,0))*me.CFrame.Rotation me.AssemblyLinearVelocity=Vector3.new(0,0,0) end)
 end
 FN.dash=dash
+local function waterY()
+local me=hrp()
+if not me then return nil end
+local params=RaycastParams.new()
+params.FilterType=Enum.RaycastFilterType.Exclude
+params.FilterDescendantsInstances={LP.Character}
+local r=workspace:Raycast(me.Position+Vector3.new(0,60,0),Vector3.new(0,-160,0),params)
+if r and r.Material==Enum.Material.Water then return r.Position.Y end
+for _,o in ipairs(workspace:GetChildren()) do
+if o:IsA("BasePart") and string.find(string.lower(o.Name),"water",1,true)
+and (o.Position-me.Position).Magnitude<=180 then
+return o.Position.Y+o.Size.Y*0.5
+end
+end
+return nil
+end
 local function waterStep()
 local me=hrp()
 local h=hum()
 if not me or not h or h.Health<=0 then return end
-local params=RaycastParams.new()
-params.FilterType=Enum.RaycastFilterType.Exclude
-params.FilterDescendantsInstances={LP.Character}
-local r=workspace:Raycast(me.Position+Vector3.new(0,200,0),Vector3.new(0,-400,0),params)
-if r and r.Material==Enum.Material.Water then
-local y=r.Position.Y+3.2
-if me.Position.Y<y+2.5 then
-pcall(function() me.CFrame=CFrame.new(me.Position.X,y,me.Position.Z)*me.CFrame.Rotation me.AssemblyLinearVelocity=Vector3.new(me.AssemblyLinearVelocity.X,0,me.AssemblyLinearVelocity.Z) end)
+local y=waterY()
+if not y then return end
+local target=y+2.5
+if me.Position.Y<target+1.5 then
+pcall(function() me.CFrame=CFrame.new(me.Position.X,target,me.Position.Z)*me.CFrame.Rotation me.AssemblyLinearVelocity=Vector3.new(me.AssemblyLinearVelocity.X,0,me.AssemblyLinearVelocity.Z) end)
 end
 end
-end
-task.spawn(function() while Store.HB2M_RUNNING and gui.Parent do pcall(function() if CFG.Water then waterStep() end if CFG.Noclip then noclip(true) end if CFG.SpeedOn then applySpeed() end if CFG.JumpOn then applyJump() end end) task.wait(0.18) end end)
+FN.waterStep=waterStep
+task.spawn(function() while Store.HB2M_RUNNING and gui.Parent do pcall(function() if CFG.Water then waterStep() end if CFG.Noclip then noclip(true) end if CFG.SpeedOn then applySpeed() watchSpeed() end if CFG.JumpOn then applyJump() end end) task.wait(0.12) end end)
 local function autoBuso(on) if on then press("B") end end
 local function autoKen(on) if on then press("K") end end
 local function autoV3(on) if on then press("V") end end
@@ -1204,6 +1249,92 @@ MSLOTS[n]=txt saveMacro() refreshSlot()
 notify(T("Macro","Macro"),T("Macro colada no slot ","Macro pasted to slot ")..n,3)
 end
 FN.pasteSlot=pasteSlot
+local function collectAt(part)
+if not part then return false end
+local done=false
+if type(firetouchinterest)=="function" then
+pcall(function() local me=hrp() if me then firetouchinterest(me,part,0) firetouchinterest(me,part,1) done=true end end)
+end
+if not done then
+pcall(function() for _,d in ipairs(part:GetDescendants()) do if d:IsA("ProximityPrompt") and type(fireproximityprompt)=="function" then fireproximityprompt(d) done=true end if d:IsA("ClickDetector") and type(fireclickdetector)=="function" then fireclickdetector(d) done=true end end end)
+end
+return done
+end
+FN.collectAt=collectAt
+local function collectFruit()
+if type(FN.droppedFruits)~="function" then return false end
+local me=hrp()
+if not me then return false end
+local list=FN.droppedFruits()
+if #list==0 then
+notify(T("Coleta","Collect"),T("Nenhuma fruta no chão","No fruit on the ground"),2)
+return false
+end
+table.sort(list,function(a,b) return (a.part.Position-me.Position).Magnitude<(b.part.Position-me.Position).Magnitude end)
+local target=list[1]
+if (target.part.Position-me.Position).Magnitude>4 then
+pcall(function() me.CFrame=CFrame.new(target.part.Position+Vector3.new(0,2,0))*me.CFrame.Rotation me.AssemblyLinearVelocity=Vector3.zero end)
+task.wait(0.2)
+end
+local ok=collectAt(target.part)
+notify(T("Coleta","Collect"),target.name..(ok and T(" coletada"," collected") or T(" (interação enviada)"," (interaction sent)")),2)
+return true
+end
+FN.collectFruit=collectFruit
+local function storeFruit()
+local pg=LP:FindFirstChild("PlayerGui")
+if not pg then notify(T("Armazenar","Store"),T("Interface não encontrada","Interface not found"),3) return false end
+for _,d in ipairs(pg:GetDescendants()) do
+if d:IsA("GuiButton") then
+local text=d:IsA("TextButton") and tostring(d.Text) or ""
+local n=string.lower(d.Name.." "..text)
+if string.find(n,"store",1,true) or string.find(n,"armazen",1,true) or string.find(n,"guardar",1,true) then
+local fired=false
+if type(getconnections)=="function" then
+pcall(function() local cs=getconnections(d.MouseButton1Click) if cs and cs[1] then cs[1]:Fire() fired=true end end)
+end
+if not fired then pcall(function() d.MouseButton1Click:Fire() fired=true end) end
+notify(T("Armazenar","Store"),T("Fruta armazenada","Fruit stored"),2)
+return fired
+end
+end
+end
+notify(T("Armazenar","Store"),T("Botão de armazenar não encontrado","Store button not found"),3)
+return false
+end
+FN.storeFruit=storeFruit
+local function findChests()
+local list={}
+local me=hrp()
+for _,o in ipairs(workspace:GetDescendants()) do
+local nm=string.lower(o.Name)
+if (o:IsA("Model") or o:IsA("BasePart")) and (string.find(nm,"chest",1,true) or string.find(nm,"bau",1,true) or string.find(nm,"baú",1,true)) then
+local p=o:IsA("BasePart") and o or o:FindFirstChildWhichIsA("BasePart",true)
+if p and (not me or (p.Position-me.Position).Magnitude<=(tonumber(CFG.CollectRange) or 180)) then
+table.insert(list,{obj=o,part=p})
+end
+end
+end
+return list
+end
+local function chestFarmStep()
+if not CFG.AutoChestFarm then return end
+local me=hrp()
+if not me then return end
+local list=findChests()
+if #list==0 then return end
+table.sort(list,function(a,b) return (a.part.Position-me.Position).Magnitude<(b.part.Position-me.Position).Magnitude end)
+local t=list[1]
+if (t.part.Position-me.Position).Magnitude>4 then
+pcall(function() me.CFrame=CFrame.new(t.part.Position+Vector3.new(0,3,0))*me.CFrame.Rotation me.AssemblyLinearVelocity=Vector3.zero end)
+task.wait(0.3)
+else
+collectAt(t.part)
+task.wait(0.5)
+end
+end
+FN.chestFarmStep=chestFarmStep
+task.spawn(function() while Store.HB2M_RUNNING and gui.Parent do pcall(function() if CFG.AutoCollectFruit then FN.collectFruit() end if CFG.AutoChestFarm then chestFarmStep() end end) task.wait(0.4) end end)
 local function flashStep()
 local t=ST.target
 local me=hrp()
@@ -1295,6 +1426,8 @@ ST.esp={}
 for _,e in pairs(ST.itemEsp) do pcall(function() if e.bg then e.bg:Destroy() end end) end
 ST.itemEsp={}
 if mark then pcall(function() mark:Destroy() end) mark=nil end
+if speedConn then pcall(function() speedConn:Disconnect() end) speedConn=nil end
+if flyObj then pcall(function() flyObj:Destroy() end) flyObj=nil end
 pcall(fly,false)
 pcall(noclip,false)
 pcall(function() local h=hum() if h then if CFG.SpeedOn then h.WalkSpeed=ST.baseSpeed or 16 end if CFG.JumpOn then h.JumpPower=ST.baseJump or 50 end end end)
@@ -1309,12 +1442,7 @@ notify("Heavenbreaker 2 Mobile",T("Script descarregado","Script unloaded"),2)
 task.delay(0.1,cleanup)
 end
 FN.unload=unload
-local function keyOf(name,fallback)
-local ok,k=pcall(function() return KC[name] end)
-if ok and k then return k end
-return fallback
-end
-conn(UIS.InputBegan,function(i,gpe) if ST.cap or ST.drop then return end if ST.capDone and os.clock()-ST.capDone<0.2 then return end if UIS:GetFocusedTextBox() then return end if i.UserInputType==EIT.Keyboard then local rk=keyOf(CFG.RecordKey,KC.F6) local pk=keyOf(CFG.PlayKey,KC.F7) local lk=keyOf(CFG.LockKey,KC.G) local tk=keyOf(CFG.TargetKey,KC.L) if i.KeyCode==rk then record() return end if i.KeyCode==pk then play() return end if i.KeyCode==lk and not gpe then CFG.LockCam=not CFG.LockCam saveCfg() return end if i.KeyCode==tk and not gpe then tapAction("LOCK") return end if ST.rec then addStep(i.KeyCode.Name) end elseif i.UserInputType==EIT.Touch and ST.rec then addStep("M1") end end)
+FN.refreshPad=function() end
 conn(UIS.JumpRequest,function() if CFG.InfJump then local h=hum() if h then pcall(function() h:ChangeState(Enum.HumanoidStateType.Jumping) end) end end end)
 local function onChar(c)
 local h=c and c:WaitForChild("Humanoid",10)
@@ -1335,61 +1463,4 @@ pcall(show,"Mira")
 pcall(refreshSlot)
 if CFG.FpsBoost then pcall(fpsBoost,true) end
 task.delay(0.6,function() if CFG.Notify then notify("Heavenbreaker 2 Mobile",T("Carregado! Use o painel touch.","Loaded! Use the touch pad."),5) end end)
-end
-do
-local PW,PH=250,330
-local pad=mk("Frame",gui,{Size=U2(0,PW,0,PH),Position=U2(0,10,.5,-PH/2),BackgroundColor3=PN,Visible=true,ZIndex=100,Active=true})
-ST.pad=pad
-mk("UICorner",pad,{CornerRadius=UD(0,16)})
-mk("UIStroke",pad,{Color=GD,Thickness=2,Transparency=.2})
-local dragBar=mk("TextButton",pad,{Size=U2(1,-12,0,26),Position=U2(0,6,0,5),BackgroundColor3=RV,Text="H2  •  ARRASTE",Font=F.GothamBold,TextSize=10,TextColor3=GD,ZIndex=101})
-mk("UICorner",dragBar,{CornerRadius=UD(0,6)})
-local dragging=false
-local dStart,dPos=nil,nil
-dragBar.InputBegan:Connect(function(i) if i.UserInputType==EIT.Touch or i.UserInputType==EIT.MouseButton1 then dragging=true dStart=i.Position dPos=pad.Position end end)
-dragBar.InputEnded:Connect(function(i) if i.UserInputType==EIT.Touch or i.UserInputType==EIT.MouseButton1 then dragging=false end end)
-conn(UIS.InputChanged,function(i) if dragging and (i.UserInputType==EIT.Touch or i.UserInputType==EIT.MouseMovement) and dStart then local o=i.Position-dStart pad.Position=U2(dPos.X.Scale,dPos.X.Offset+o.X,dPos.Y.Scale,dPos.Y.Offset+o.Y) end end)
-local function padBtn(x,y,w,h,text,grp,color,fn)
-local b=mk("TextButton",pad,{Size=U2(0,w,0,h),Position=U2(0,x,0,y),BackgroundColor3=color or RW,Text=text,Font=F.GothamBold,TextSize=12,TextColor3=TX,ZIndex=102})
-mk("UICorner",b,{CornerRadius=UD(0,8)})
-mk("UIStroke",b,{Color=GD,Thickness=1,Transparency=.5})
-conn(b.MouseButton1Click,function() pcall(fn) pcall(function() TS:Create(b,TweenInfo.new(.08),{BackgroundTransparency=.45}):Play() end) task.delay(.1,function() if b.Parent then pcall(function() b.BackgroundTransparency=0 end) end end) end)
-table.insert(ST.padButtons,{obj=b,grp=grp})
-return b
-end
-padBtn(8,38,122,122,"M1","m1",C(78,30,38),function() FN.tapSkill("M1") end)
-padBtn(138,38,48,48,"Z","skill",RW,function() FN.tapSkill("Z") end)
-padBtn(194,38,48,48,"X","skill",RW,function() FN.tapSkill("X") end)
-padBtn(138,94,48,48,"C","skill",RW,function() FN.tapSkill("C") end)
-padBtn(194,94,48,48,"V","skill",RW,function() FN.tapSkill("V") end)
-padBtn(138,150,48,48,"F","skill",RW,function() FN.tapSkill("F") end)
-padBtn(194,150,48,48,"LOCK","move",C(40,60,80),function() FN.tapAction("LOCK") end)
-padBtn(8,168,59,40,"BUSO","move",RW,function() FN.tapAction("BUSO") end)
-padBtn(75,168,59,40,"KEN","move",RW,function() FN.tapAction("KEN") end)
-padBtn(142,206,48,40,"V3","move",RW,function() FN.tapAction("V3") end)
-padBtn(198,206,44,40,"V4","move",RW,function() FN.tapAction("V4") end)
-padBtn(8,216,59,40,"PVP","move",C(70,40,30),function() FN.tapAction("PVP") end)
-padBtn(75,216,59,40,"DASH","move",RW,function() FN.tapAction("DASH") end)
-padBtn(8,254,59,40,"FLASH","move",RW,function() FN.tapAction("FLASH") end)
-padBtn(75,254,59,40,"FLY","move",RW,function() FN.tapAction("FLY") end)
-padBtn(142,254,48,40,"REC","macro",C(120,40,50),function() FN.tapAction("REC") end)
-padBtn(198,254,44,40,"PLAY","macro",C(40,100,60),function() FN.tapAction("PLAY") end)
-padBtn(8,300,234,24,"MENU  /  ABRIR PAINEL","macro",C(60,44,52),function() setMini(win.Visible) end)
-local function refreshPad()
-if not ST.pad then return end
-local s=math.clamp(tonumber(CFG.PadSize) or 1,0.5,2)
-ST.pad.Size=U2(0,PW*s,0,PH*s)
-ST.pad.Visible=CFG.PadShow and true or false
-ST.pad.BackgroundTransparency=math.clamp(tonumber(CFG.PadAlpha) or 0.7,0,0.95)
-for _,b in ipairs(ST.padButtons) do
-local show=true
-if b.grp=="skill" then show=CFG.PadSkills end
-if b.grp=="m1" then show=CFG.PadM1 end
-if b.grp=="macro" then show=CFG.PadMacro end
-if b.grp=="move" then show=CFG.PadMove end
-b.obj.Visible=show
-end
-end
-FN.refreshPad=refreshPad
-pcall(refreshPad)
 end

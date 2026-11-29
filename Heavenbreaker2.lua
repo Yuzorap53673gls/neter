@@ -43,7 +43,7 @@ M1=false,M1Range=25,M1Ken=false,M1Fruit=false,AutoSkill=false,SkillRange=100,
 BreakKen=false,BreakKey="X",AutoWeapon=false,SkillDelay=0.25,WeaponPref="",SkillKeys="Z X C V F",
 Dodge=false,DodgeTargetOnly=false,DodgeDist=90,WatchRange=150,DodgeCd=1,DodgeProj=false,
 Esp=false,EspRange=350,Outline=true,OutlineColor="Vermelho",Avatar=true,Name=true,Level=true,Island=true,
-Health=true,Distance=true,FruitEsp=false,ChestEsp=false,
+Health=true,Distance=true,FruitEsp=false,ChestEsp=false,AutoCollectFruit=false,AutoChestFarm=false,CollectRange=180,
 Water=false,SpeedOn=false,Speed=200,JumpOn=false,Jump=100,
 DashOn=false,DashLen=80,ExtraDash=150,DashKey="Q",
 InfJump=false,Noclip=false,Fly=false,FlySpeed=120,
@@ -83,7 +83,7 @@ rec=false,rect=0,recsteps={},playing=false,playStop=false,
 cap=nil,drop=nil,dropT=0,macroBox=nil,
 fps=60,frames=0,fpsT=0,ping=0,
 flashT=0,dodgeT=0,skillT=0,m1T=0,skillIdx=0,
-lastDash=0,water=nil,flyBv=nil,noclip={},ncOn=false,
+lastDash=0,water=nil,flyBv=nil,noclip={},ncOn=false,flyUp=false,flyDown=false,
 lb=nil,seenAnim={},animT=0,dead=false,baseSpeed=16,baseJump=50,
 autoT={buso=0,ken=0,v3=0,v4=0,pvp=0},hud=nil,fov=nil,logoOk=false,pvpUnknown=false,lockedTarget=nil}
 
@@ -860,7 +860,13 @@ tog(pgV,"Mostrar Distância","Distance",nil,"Show Distance")
 sect(pgV,"ESP DE ITENS","ITEM ESP")
 tog(pgV,"ESP de Frutas","FruitEsp",nil,"Fruit ESP")
 tog(pgV,"ESP de Baús","ChestEsp",nil,"Chest ESP")
-note(pgV,"O contorno do alvo fica na cor escolhida e os demais em dourado. O ESP de itens marca frutas no chão e baús próximos.","The target outline uses the chosen color and others are gold. Item ESP marks ground fruits and nearby chests.",44)
+sect(pgV,"COLETA","COLLECT")
+tog(pgV,"Coletar Frutas Automaticamente","AutoCollectFruit",nil,"Auto Collect Fruits")
+tog(pgV,"Farm de Baús (Voa e Coleta)","AutoChestFarm",nil,"Auto Chest Farm")
+slider(pgV,"Distância de Coleta","CollectRange",40,500,10,nil,"Collect Range"," st")
+btn(pgV,"Coletar Fruta Agora",function() FN.collectFruit() end,"Collect Fruit Now")
+btn(pgV,"Armazenar Fruta",function() FN.storeFruit() end,"Store Fruit")
+note(pgV,"O ESP mostra só frutas dropadas no chão (com distância). O farm de baús voa até cada baú e coleta, repetindo até você desligar.","ESP shows only fruits dropped on the ground (with distance). Chest farm flies to each chest and collects, repeating until you turn it off.",56)
 
 --// PAGINA MOVIMENTO
 local pgM=newPage("Movimento")
@@ -1285,6 +1291,35 @@ end
 --// ESP DE ITENS
 local FRUITS={"rocket","spin","chop","spring","bomb","smoke","spike","flame","falcon","ice","sand","dark","diamond","light","rubber","barrier","magma","door","buddha","love","spider","sound","phoenix","portal","rumble","pain","blizzard","gravity","mammoth","trex","t-rex","dough","shadow","venom","control","spirit","dragon","leopard","kitsune","yeti","gas","fruit"}
 
+--// So frutas/baus DROPADOS no chao (nao NPC, loja ou UI)
+local BADN={"dealer","npc","vendor","shop","gacha","storage","blox fruit gacha","caixa","caixas"}
+local function isDroppedFruit(o)
+  if not o or o==LP.Character then return false end
+  if not (o:IsA("Tool") or o:IsA("Model") or o:IsA("BasePart")) then return false end
+  local nm=string.lower(o.Name)
+  if not hasWord(nm,FRUITS) then return false end
+  if hasWord(nm,BADN) then return false end
+  local par=o.Parent
+  if par then
+    local pn=string.lower(par.Name)
+    if par:IsA("Player") or hasWord(pn,BADN) or hasWord(pn,{"character","playergui","backpack"}) then return false end
+  end
+  local part=o:IsA("BasePart") and o or o:FindFirstChildWhichIsA("BasePart",true)
+  if not part then return false end
+  if part:FindFirstAncestorOfClass("Backpack") then return false end
+  return true
+end
+FN.droppedFruits=function()
+  local out={}
+  for _,o in ipairs(workspace:GetDescendants()) do
+    if isDroppedFruit(o) then
+      local p=o:IsA("BasePart") and o or o:FindFirstChildWhichIsA("BasePart",true)
+      if p then table.insert(out,{obj=o,part=p,name=o.Name}) end
+    end
+  end
+  return out
+end
+
 local function itemLabel(txt,col)
   local bg=Instance.new("BillboardGui")
   bg.Name="HB2_ITEM"
@@ -1299,7 +1334,7 @@ local function itemLabel(txt,col)
 end
 
 local function scanItems()
-  if not CFG.FruitEsp and not CFG.ChestEsp then
+  if not CFG.FruitEsp and not CFG.ChestEsp and not CFG.AutoCollectFruit and not CFG.AutoChestFarm then
     for k,e in pairs(ST.itemEsp) do
       if e.bg then pcall(function() e.bg:Destroy() end) end
       ST.itemEsp[k]=nil
@@ -1329,8 +1364,11 @@ local function scanItems()
     for _,o in ipairs(list) do
       if o~=LP.Character and o~=workspace.CurrentCamera then
         local nm=string.lower(o.Name)
-        if CFG.FruitEsp and (o:IsA("Tool") or o:IsA("Model")) and hasWord(nm,FRUITS) then
-          add(o,"FRUTA • "..o.Name)
+        if (CFG.FruitEsp or CFG.AutoCollectFruit) and isDroppedFruit(o) then
+          local me=hrp()
+          local p=o:IsA("BasePart") and o or o:FindFirstChildWhichIsA("BasePart",true)
+          local d=(me and p) and math.floor((me.Position-p.Position).Magnitude) or 0
+          add(o,o.Name.."  ["..d.." st]")
         end
         if CFG.ChestEsp and (o:IsA("Model") or o:IsA("BasePart")) and (string.find(nm,"chest",1,true) or string.find(nm,"bau",1,true) or string.find(nm,"baú",1,true)) then
           add(o,"BAÚ • "..o.Name)
@@ -1758,6 +1796,23 @@ do
   end
   FN.applySpeed=applySpeed
 
+  --// Watchdog: o Blox Fruits redefine WalkSpeed, entao reaplicamos
+  local speedConn=nil
+  local function watchSpeed()
+    if speedConn then pcall(function() speedConn:Disconnect() end) speedConn=nil end
+    local h=myHum()
+    if not h then return end
+    pcall(function()
+      speedConn=h:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+        if Store.HB2_RUNNING and CFG.SpeedOn and h.Parent then
+          local want=math.clamp(tonumber(CFG.Speed) or 200,1,1000)
+          if math.abs(h.WalkSpeed-want)>0.5 then h.WalkSpeed=want end
+        end
+      end)
+    end)
+  end
+  FN.watchSpeed=watchSpeed
+
   local function applyJump()
     local h=myHum()
     if not h then return end
@@ -1793,7 +1848,13 @@ do
   end
   FN.noclip=noclip
 
-  local flyBv=nil
+  local flyObj=nil
+  local function setFlyVel(v)
+    if not flyObj then return end
+    pcall(function()
+      if flyObj:IsA("LinearVelocity") then flyObj.VectorVelocity=v else flyObj.Velocity=v end
+    end)
+  end
   local function fly(on)
     if on==nil then on=CFG.Fly end
     if on then
@@ -1804,15 +1865,34 @@ do
         notify(T("Voo","Fly"),T("Personagem não encontrado","Character not found"),2.5)
         return
       end
-      if flyBv then pcall(function() flyBv:Destroy() end) flyBv=nil end
-      flyBv=Instance.new("BodyVelocity")
-      flyBv.Name="HB2_Fly"
-      flyBv.MaxForce=Vector3.new(100000,100000,100000)
-      flyBv.Velocity=Vector3.zero
-      flyBv.Parent=me
+      if flyObj then pcall(function() flyObj:Destroy() end) flyObj=nil end
+      local ok=pcall(function()
+        local att=Instance.new("Attachment")
+        att.Name="HB2_FlyAtt"
+        att.Parent=me
+        local lv=Instance.new("LinearVelocity")
+        lv.Name="HB2_Fly"
+        lv.Attachment0=att
+        lv.MaxForce=100000
+        lv.VectorVelocity=Vector3.zero
+        lv.Parent=me
+        flyObj=lv
+      end)
+      if not ok or not flyObj then
+        pcall(function()
+          local bv=Instance.new("BodyVelocity")
+          bv.Name="HB2_Fly"
+          bv.MaxForce=Vector3.new(1e5,1e5,1e5)
+          bv.Velocity=Vector3.zero
+          bv.Parent=me
+          flyObj=bv
+        end)
+      end
       h.PlatformStand=true
     else
-      if flyBv then pcall(function() flyBv:Destroy() end) flyBv=nil end
+      if flyObj then pcall(function() flyObj:Destroy() end) flyObj=nil end
+      local me=myRoot()
+      if me then pcall(function() local a=me:FindFirstChild("HB2_FlyAtt") if a then a:Destroy() end end) end
       local h=myHum()
       if h then
         h.PlatformStand=false
@@ -1824,21 +1904,31 @@ do
 
   conn(RS.RenderStepped,function()
     if not Store.HB2_RUNNING then return end
-    if CFG.Fly and flyBv and flyBv.Parent then
-      local c=camera()
-      if c then
+    if CFG.SpeedOn then
+      local h=myHum()
+      local want=math.clamp(tonumber(CFG.Speed) or 200,1,1000)
+      if h and h.Parent and math.abs(h.WalkSpeed-want)>0.5 then h.WalkSpeed=want end
+    end
+    if CFG.Fly then
+      if not flyObj or not flyObj.Parent then
+        pcall(fly,true)
+      else
+        local h=myHum()
+        local c=camera()
         local dir=Vector3.zero
-        if UIS:IsKeyDown(KC.W) then dir=dir+c.CFrame.LookVector end
-        if UIS:IsKeyDown(KC.S) then dir=dir-c.CFrame.LookVector end
-        if UIS:IsKeyDown(KC.A) then dir=dir-c.CFrame.RightVector end
-        if UIS:IsKeyDown(KC.D) then dir=dir+c.CFrame.RightVector end
-        if UIS:IsKeyDown(KC.Space) then dir=dir+Vector3.new(0,1,0) end
-        if UIS:IsKeyDown(KC.LeftShift) then dir=dir-Vector3.new(0,1,0) end
-        if dir.Magnitude>0 then
-          flyBv.Velocity=dir.Unit*(tonumber(CFG.FlySpeed) or 120)
-        else
-          flyBv.Velocity=Vector3.zero
+        if c then
+          if UIS:IsKeyDown(KC.W) then dir=dir+c.CFrame.LookVector end
+          if UIS:IsKeyDown(KC.S) then dir=dir-c.CFrame.LookVector end
+          if UIS:IsKeyDown(KC.A) then dir=dir-c.CFrame.RightVector end
+          if UIS:IsKeyDown(KC.D) then dir=dir+c.CFrame.RightVector end
+          if UIS:IsKeyDown(KC.Space) or ST.flyUp then dir=dir+Vector3.new(0,1,0) end
+          if UIS:IsKeyDown(KC.LeftShift) or ST.flyDown then dir=dir-Vector3.new(0,1,0) end
         end
+        if h then
+          local md=h.MoveDirection
+          if md.Magnitude>0.1 then dir=dir+md end
+        end
+        setFlyVel(dir.Magnitude>0 and dir.Unit*(tonumber(CFG.FlySpeed) or 120) or Vector3.zero)
       end
     end
   end)
@@ -1849,45 +1939,182 @@ do
     if not me or not h then return end
     local c=camera()
     local dir=h.MoveDirection
-    if dir.Magnitude<0.1 then
-      dir=c and c.CFrame.LookVector or Vector3.new(0,0,-1)
-    end
+    if dir.Magnitude<0.1 then dir=c and c.CFrame.LookVector or me.CFrame.LookVector end
     dir=Vector3.new(dir.X,0,dir.Z)
-    if dir.Magnitude<0.1 then return end
+    if dir.Magnitude<0.1 then
+      local f=me.CFrame.LookVector
+      dir=Vector3.new(f.X,0,f.Z)
+    end
+    if dir.Magnitude<0.1 then dir=Vector3.new(0,0,-1) end
     dir=dir.Unit
-    local dist=extra and (tonumber(CFG.ExtraDash) or 90) or (tonumber(CFG.DashLen) or 80)
-    pcall(function() me.CFrame=me.CFrame+dir*dist+Vector3.new(0,1.5,0) end)
+    local dist=extra and (tonumber(CFG.ExtraDash) or 150) or (tonumber(CFG.DashLen) or 80)
+    pcall(function()
+      me.CFrame=CFrame.new(me.Position+dir*dist+Vector3.new(0,1.5,0))*me.CFrame.Rotation
+      me.AssemblyLinearVelocity=Vector3.new(0,0,0)
+    end)
   end
   FN.dash=dash
 
+  local function waterY()
+    local me=myRoot()
+    if not me then return nil end
+    local params=RaycastParams.new()
+    params.FilterType=Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances={LP.Character}
+    local r=workspace:Raycast(me.Position+Vector3.new(0,60,0),Vector3.new(0,-160,0),params)
+    if r and r.Material==Enum.Material.Water then return r.Position.Y end
+    for _,o in ipairs(workspace:GetChildren()) do
+      if o:IsA("BasePart") and string.find(string.lower(o.Name),"water",1,true)
+        and (o.Position-me.Position).Magnitude<=180 then
+        return o.Position.Y+o.Size.Y*0.5
+      end
+    end
+    return nil
+  end
   local function waterStep()
     local me=myRoot()
     local h=myHum()
     if not me or not h or h.Health<=0 then return end
-    local params=RaycastParams.new()
-    params.FilterType=Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances={LP.Character}
-    local r=workspace:Raycast(me.Position+Vector3.new(0,200,0),Vector3.new(0,-400,0),params)
-    if r and r.Material==Enum.Material.Water then
-      local y=r.Position.Y+3.2
-      if me.Position.Y<y+2.5 then
-        pcall(function()
-          me.CFrame=CFrame.new(me.Position.X,y,me.Position.Z)*me.CFrame.Rotation
-          me.AssemblyLinearVelocity=Vector3.new(me.AssemblyLinearVelocity.X,0,me.AssemblyLinearVelocity.Z)
-        end)
-      end
+    local y=waterY()
+    if not y then return end
+    local target=y+2.5
+    if me.Position.Y<target+1.5 then
+      pcall(function()
+        me.CFrame=CFrame.new(me.Position.X,target,me.Position.Z)*me.CFrame.Rotation
+        me.AssemblyLinearVelocity=Vector3.new(me.AssemblyLinearVelocity.X,0,me.AssemblyLinearVelocity.Z)
+      end)
     end
   end
+  FN.waterStep=waterStep
 
   task.spawn(function()
     while Store.HB2_RUNNING and gui.Parent do
       pcall(function()
         if CFG.Water then waterStep() end
         if CFG.Noclip then noclip(true) end
-        if CFG.SpeedOn then applySpeed() end
+        if CFG.SpeedOn then applySpeed() watchSpeed() end
         if CFG.JumpOn then applyJump() end
       end)
-      task.wait(0.18)
+      task.wait(0.12)
+    end
+  end)
+
+  --// COLETA / ARMAZENAR FRUTA / FARM DE BAUS
+  local function collectAt(part)
+    if not part then return false end
+    local done=false
+    if type(firetouchinterest)=="function" then
+      pcall(function()
+        local me=myRoot()
+        if me then firetouchinterest(me,part,0) firetouchinterest(me,part,1) done=true end
+      end)
+    end
+    if not done then
+      pcall(function()
+        for _,d in ipairs(part:GetDescendants()) do
+          if d:IsA("ProximityPrompt") and type(fireproximityprompt)=="function" then fireproximityprompt(d) done=true end
+          if d:IsA("ClickDetector") and type(fireclickdetector)=="function" then fireclickdetector(d) done=true end
+        end
+      end)
+    end
+    return done
+  end
+  FN.collectAt=collectAt
+
+  local function collectFruit()
+    if type(FN.droppedFruits)~="function" then return false end
+    local me=myRoot()
+    if not me then return false end
+    local list=FN.droppedFruits()
+    if #list==0 then
+      notify(T("Coleta","Collect"),T("Nenhuma fruta no chão","No fruit on the ground"),2)
+      return false
+    end
+    table.sort(list,function(a,b) return (a.part.Position-me.Position).Magnitude<(b.part.Position-me.Position).Magnitude end)
+    local target=list[1]
+    local d=(target.part.Position-me.Position).Magnitude
+    if d>4 then
+      pcall(function()
+        me.CFrame=CFrame.new(target.part.Position+Vector3.new(0,2,0))*me.CFrame.Rotation
+        me.AssemblyLinearVelocity=Vector3.zero
+      end)
+      task.wait(0.2)
+    end
+    local ok=collectAt(target.part)
+    notify(T("Coleta","Collect"),target.name..(ok and T(" coletada"," collected") or T(" (interação enviada)"," (interaction sent)")),2)
+    return true
+  end
+  FN.collectFruit=collectFruit
+
+  local function storeFruit()
+    local pg=LP:FindFirstChild("PlayerGui")
+    if not pg then
+      notify(T("Armazenar","Store"),T("Interface não encontrada","Interface not found"),3)
+      return false
+    end
+    for _,d in ipairs(pg:GetDescendants()) do
+      if d:IsA("GuiButton") then
+        local text=d:IsA("TextButton") and tostring(d.Text) or ""
+        local n=string.lower(d.Name.." "..text)
+        if string.find(n,"store",1,true) or string.find(n,"armazen",1,true) or string.find(n,"guardar",1,true) then
+          local fired=false
+          if type(getconnections)=="function" then
+            pcall(function() local cs=getconnections(d.MouseButton1Click) if cs and cs[1] then cs[1]:Fire() fired=true end end)
+          end
+          if not fired then pcall(function() d.MouseButton1Click:Fire() fired=true end) end
+          notify(T("Armazenar","Store"),T("Fruta armazenada","Fruit stored"),2)
+          return fired
+        end
+      end
+    end
+    notify(T("Armazenar","Store"),T("Botão de armazenar não encontrado","Store button not found"),3)
+    return false
+  end
+  FN.storeFruit=storeFruit
+
+  local function findChests()
+    local list={}
+    local me=myRoot()
+    for _,o in ipairs(workspace:GetDescendants()) do
+      local nm=string.lower(o.Name)
+      if (o:IsA("Model") or o:IsA("BasePart")) and (string.find(nm,"chest",1,true) or string.find(nm,"bau",1,true) or string.find(nm,"baú",1,true)) then
+        local p=o:IsA("BasePart") and o or o:FindFirstChildWhichIsA("BasePart",true)
+        if p and (not me or (p.Position-me.Position).Magnitude<=(tonumber(CFG.CollectRange) or 180)) then
+          table.insert(list,{obj=o,part=p})
+        end
+      end
+    end
+    return list
+  end
+  local function chestFarmStep()
+    if not CFG.AutoChestFarm then return end
+    local me=myRoot()
+    if not me then return end
+    local list=findChests()
+    if #list==0 then return end
+    table.sort(list,function(a,b) return (a.part.Position-me.Position).Magnitude<(b.part.Position-me.Position).Magnitude end)
+    local t=list[1]
+    local d=(t.part.Position-me.Position).Magnitude
+    if d>4 then
+      pcall(function()
+        me.CFrame=CFrame.new(t.part.Position+Vector3.new(0,3,0))*me.CFrame.Rotation
+        me.AssemblyLinearVelocity=Vector3.zero
+      end)
+      task.wait(0.3)
+    else
+      collectAt(t.part)
+      task.wait(0.5)
+    end
+  end
+  FN.chestFarmStep=chestFarmStep
+
+  task.spawn(function()
+    while Store.HB2_RUNNING and gui.Parent do
+      pcall(function()
+        if CFG.AutoCollectFruit then FN.collectFruit() end
+        if CFG.AutoChestFarm then chestFarmStep() end
+      end)
+      task.wait(0.4)
     end
   end)
 
@@ -2221,7 +2448,7 @@ do
       end
     end)
     pcall(fpsBoost,false)
-    if flyBv then pcall(function() flyBv:Destroy() end) flyBv=nil end
+    if flyObj then pcall(function() flyObj:Destroy() end) flyObj=nil end
     pcall(function() if ST.fov then ST.fov:Destroy() end end)
     pcall(function() if gui then gui:Destroy() end end)
   end
