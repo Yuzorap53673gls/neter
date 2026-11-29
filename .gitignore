@@ -22,3 +22,4 @@ CMakeUserPresets.json
 # Screenshots except the documented preview
 *.png
 !docs/preview.png
+!hb2-logo.png
