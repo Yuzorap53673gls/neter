@@ -443,7 +443,7 @@ ord=ord+1
 sect(pgI,"CONTROLES","CONTROLES")
 note(pgI,"Toque no botão L para abrir o menu. Toque no botão AIMBOT dentro do círculo verde para pausar/retomar. Toque em Pausar no HUD para pausar o script.","Tap the L button to open the menu. Tap the AIMBOT button inside the green circle to pause/resume aim. Tap Pausar on the HUD to pause the script.",60)
 note(pgI,"Feito para Blox Fruits. Use com responsabilidade.","Made for Blox Fruits. Use responsibly.",40)
-do
+local function runAimEsp()
 local function cam() return workspace.CurrentCamera end
 local function refreshHud()
 if not ST.hud then return end
@@ -662,7 +662,8 @@ end
 task.spawn(function() while Store.LNHUB_RUNNING and not CFG.Paused do pcall(espStep) task.wait(.4) end end)
 FN.espStep=espStep
 end
-do
+runAimEsp()
+local function runCombatMove()
 local function distTo(p)
 local me=hrp()
 local c=p and p.Character
@@ -972,7 +973,8 @@ end
 conn(LP.CharacterAdded,onChar)
 if LP.Character then task.spawn(function() pcall(onChar,LP.Character) end) end
 end
-do
+runCombatMove()
+local function runSystem()
 local function encodeSteps()
 local out={}
 for _,s in ipairs(ST.recsteps or {}) do table.insert(out,string.format("%.2f %s",s.t,s.key)) end
@@ -1118,3 +1120,4 @@ pcall(refreshSlot)
 if CFG.FpsBoost then pcall(fpsBoost,true) end
 task.delay(.6,function() notify("Ln HUB",T("Script carregado. RightControl esconde/mostra a janela.","Script loaded. RightControl hides/shows the window."),5) end)
 end
+runSystem()

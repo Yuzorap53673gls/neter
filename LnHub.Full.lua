@@ -578,7 +578,7 @@ note(pgI,"Toque no botão L para abrir o menu. Toque no botão AIMBOT dentro do 
 note(pgI,"Feito para Blox Fruits. Use com responsabilidade.","Made for Blox Fruits. Use responsibly.",40)
 
 --// RUNTIME: HUD / CIRCULO / AIMBOT / ESP / ALVO
-do
+local function runAimEsp()
   local function cam() return workspace.CurrentCamera end
   local function refreshHud()
     if not ST.hud then return end
@@ -892,9 +892,10 @@ do
   task.spawn(function() while Store.LNHUB_RUNNING and not CFG.Paused do pcall(espStep) task.wait(.4) end end)
   FN.espStep=espStep
 end
+runAimEsp()
 
 --// RUNTIME: COMBATE / DEFESA / MOVIMENTO / FLY / AUTO MISSAO / AUTOS
-do
+local function runCombatMove()
   local function distTo(p)
     local me=hrp()
     local c=p and p.Character
@@ -1388,9 +1389,10 @@ do
   conn(LP.CharacterAdded,onChar)
   if LP.Character then task.spawn(function() pcall(onChar,LP.Character) end) end
 end
+runCombatMove()
 
 --// RUNTIME: MACRO / FPS BOOST / SISTEMA / CLEANUP
-do
+local function runSystem()
   local function encodeSteps()
     local out={}
     for _,s in ipairs(ST.recsteps or {}) do table.insert(out,string.format("%.2f %s",s.t,s.key)) end
@@ -1615,4 +1617,5 @@ do
     notify("Ln HUB",T("Script carregado. RightControl esconde/mostra a janela.","Script loaded. RightControl hides/shows the window."),5)
   end)
 end
+runSystem()
 
