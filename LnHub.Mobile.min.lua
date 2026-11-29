@@ -111,6 +111,7 @@ gui.Name="LnHubMobile"
 gui.ResetOnSpawn=false
 gui.IgnoreGuiInset=true
 gui.DisplayOrder=9999
+gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 pcall(function() gui.Parent=(gethui and gethui()) or game:GetService("CoreGui") end)
 if not gui.Parent then pcall(function() gui.Parent=LP:WaitForChild("PlayerGui",10) end) end
 if not gui.Parent then gui:Destroy() Store.LNH_RUNNING=false return end
@@ -142,21 +143,21 @@ local panel=mk("Frame",gui,{Size=U2(0,320,1,-24),Position=U2(0,8,0,12),Backgroun
 ST.menu=panel
 mk("UICorner",panel,{CornerRadius=UD(0,14)})
 mk("UIStroke",panel,{Color=C(150,100,200),Thickness=2,Transparency=.3})
-mk("TextLabel",panel,{Size=U2(1,0,0,26),Position=U2(0,0,0,10),Text="Ln HUB  •  MOBILE",Font=F.GothamBold,TextSize=15,TextColor3=C(190,120,255),TextXAlignment=Enum.TextXAlignment.Center})
-local closeBtn=mk("TextButton",panel,{Size=U2(0,28,0,24),Position=U2(1,-34,0,10),BackgroundColor3=RV,Text="X",Font=F.GothamBold,TextSize=12,TextColor3=TX})
+mk("TextLabel",panel,{Size=U2(1,0,0,26),Position=U2(0,0,0,10),Text="Ln HUB  •  MOBILE",Font=F.GothamBold,TextSize=15,TextColor3=C(190,120,255),TextXAlignment=Enum.TextXAlignment.Center,ZIndex=201})
+local closeBtn=mk("TextButton",panel,{Size=U2(0,28,0,24),Position=U2(1,-34,0,10),BackgroundColor3=RV,Text="X",Font=F.GothamBold,TextSize=12,TextColor3=TX,ZIndex=202})
 mk("UICorner",closeBtn,{CornerRadius=UD(0,6)})
 closeBtn.MouseButton1Click:Connect(function() panel.Visible=false end)
 openBtn.MouseButton1Click:Connect(function() panel.Visible=not panel.Visible end)
-local tabsBar=mk("ScrollingFrame",panel,{Size=U2(1,-16,0,34),Position=U2(0,8,0,42),BackgroundColor3=PN,ScrollBarThickness=0,ScrollingDirection=Enum.ScrollingDirection.X})
+local tabsBar=mk("ScrollingFrame",panel,{Size=U2(1,-16,0,34),Position=U2(0,8,0,42),BackgroundColor3=PN,ScrollBarThickness=0,ScrollingDirection=Enum.ScrollingDirection.X,ZIndex=201})
 mk("UIListLayout",tabsBar,{Padding=UD(0,4),FillDirection=Enum.FillDirection.Horizontal})
 mk("UIPadding",tabsBar,{PaddingLeft=UD(0,4),PaddingTop=UD(0,4)})
 task.spawn(function() for _=1,30 do if not tabsBar.Parent then break end pcall(function() tabsBar.CanvasSize=U2(0,tabsBar.UIListLayout.AbsoluteContentSize.X+8,0,0) end) task.wait(.2) end end)
-local content=mk("Frame",panel,{Size=U2(1,-16,1,-90),Position=U2(0,8,0,82),BackgroundTransparency=1})
+local content=mk("Frame",panel,{Size=U2(1,-16,1,-90),Position=U2(0,8,0,82),BackgroundTransparency=1,ZIndex=201})
 local pages,navs={},{}
 local ord=0
 local NAV={{k="Aimbot",pt="Aimbot"},{k="Combate",pt="Combate"},{k="ESP",pt="ESP"},{k="Move",pt="Move"},{k="Config",pt="Config"}}
 local function newPage(k)
-local p=mk("ScrollingFrame",content,{Size=U2(1,0,1,0),BackgroundTransparency=1,ScrollBarThickness=5,ScrollBarImageColor3=C(190,120,255),CanvasSize=U2(0,0,0,0),Visible=false})
+local p=mk("ScrollingFrame",content,{Size=U2(1,0,1,0),BackgroundTransparency=1,ScrollBarThickness=5,ScrollBarImageColor3=C(190,120,255),CanvasSize=U2(0,0,0,0),Visible=false,ZIndex=202})
 local ly=mk("UIListLayout",p,{Padding=UD(0,5),SortOrder=Enum.SortOrder.LayoutOrder})
 mk("UIPadding",p,{PaddingLeft=UD(0,4),PaddingRight=UD(0,6),PaddingTop=UD(0,4),PaddingBottom=UD(0,10)})
 pcall(function() ly:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() pcall(function() p.CanvasSize=U2(0,0,0,ly.AbsoluteContentSize.Y+10) end) end) end)
@@ -173,9 +174,9 @@ v.tx.TextColor3=on and C(210,150,255) or MU
 end
 end
 for i,it in ipairs(NAV) do
-local b=mk("TextButton",tabsBar,{Size=U2(0,84,0,28),BackgroundColor3=RW,Text=it.pt,Font=F.GothamBold,TextSize=10,TextColor3=MU,LayoutOrder=i})
+local b=mk("TextButton",tabsBar,{Size=U2(0,84,0,28),BackgroundColor3=RW,Text=it.pt,Font=F.GothamBold,TextSize=10,TextColor3=MU,LayoutOrder=i,ZIndex=202})
 mk("UICorner",b,{CornerRadius=UD(0,7)})
-local l=mk("TextLabel",b,{Size=U2(1,0,1,0),BackgroundTransparency=1,Text=it.pt,Font=F.GothamBold,TextSize=10,TextColor3=MU,TextXAlignment=Enum.TextXAlignment.Center})
+local l=mk("TextLabel",b,{Size=U2(1,0,1,0),BackgroundTransparency=1,Text=it.pt,Font=F.GothamBold,TextSize=10,TextColor3=MU,TextXAlignment=Enum.TextXAlignment.Center,ZIndex=203})
 b.MouseButton1Click:Connect(function() show(it.k) end)
 navs[it.k]={bg=b,tx=l}
 newPage(it.k)
@@ -186,23 +187,23 @@ local function tx(o,a,b) o.Text=(CFG.Lang=="English") and b or a table.insert(LB
 local function applyLang() for _,v in ipairs(LBL) do if v.o and v.o.Parent then v.o.Text=(CFG.Lang=="English") and v.b or v.a end end end
 local function sect(par,t,en)
 ord=ord+1
-return tx(mk("TextLabel",par,{Size=U2(1,0,0,22),Text=t,Font=F.GothamBold,TextSize=11,TextColor3=C(190,120,255),TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=ord}),t,en or t)
+return tx(mk("TextLabel",par,{Size=U2(1,0,0,22),Text=t,Font=F.GothamBold,TextSize=11,TextColor3=C(190,120,255),TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=ord,ZIndex=203}),t,en or t)
 end
 local function row(par,h)
 ord=ord+1
-local r=mk("TextButton",par,{Size=U2(1,0,0,h or 44),BackgroundColor3=RW,LayoutOrder=ord})
+local r=mk("TextButton",par,{Size=U2(1,0,0,h or 44),BackgroundColor3=RW,LayoutOrder=ord,ZIndex=203})
 mk("UICorner",r,{CornerRadius=UD(0,9)})
 return r
 end
 local function lab(r,t)
-return mk("TextLabel",r,{Size=U2(1,-90,1,0),Position=U2(0,10,0,0),Text=t,Font=F.GothamMedium,TextSize=12,TextColor3=TX,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd})
+return mk("TextLabel",r,{Size=U2(1,-90,1,0),Position=U2(0,10,0,0),Text=t,Font=F.GothamMedium,TextSize=12,TextColor3=TX,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=204})
 end
 local function tog(par,label,key,cb,en)
 local r=row(par,44)
 tx(lab(r,label),label,en or label)
-local pill=mk("Frame",r,{Size=U2(0,58,0,28),Position=U2(1,-68,.5,-14),BackgroundColor3=C(70,64,74)})
+local pill=mk("Frame",r,{Size=U2(0,58,0,28),Position=U2(1,-68,.5,-14),BackgroundColor3=C(70,64,74),ZIndex=204})
 mk("UICorner",pill,{CornerRadius=UD(1,0)})
-local t=mk("TextLabel",pill,{Size=U2(1,0,1,0),Text="OFF",Font=F.GothamBold,TextSize=11,TextColor3=TX,TextXAlignment=Enum.TextXAlignment.Center})
+local t=mk("TextLabel",pill,{Size=U2(1,0,1,0),Text="OFF",Font=F.GothamBold,TextSize=11,TextColor3=TX,TextXAlignment=Enum.TextXAlignment.Center,ZIndex=205})
 local function paint() local on=CFG[key] and true or false pill.BackgroundColor3=on and GR or C(70,64,74) t.Text=on and "ON" or "OFF" end
 conn(r.MouseButton1Click,function() CFG[key]=not CFG[key] paint() saveCfg() if cb then pcall(cb,CFG[key]) end end)
 paint()
@@ -210,13 +211,13 @@ return r
 end
 local function slider(par,label,key,mn,mx,st,cb,en,unit)
 ord=ord+1
-local r=mk("Frame",par,{Size=U2(1,0,0,60),BackgroundColor3=RW,LayoutOrder=ord})
+local r=mk("Frame",par,{Size=U2(1,0,0,60),BackgroundColor3=RW,LayoutOrder=ord,ZIndex=203})
 mk("UICorner",r,{CornerRadius=UD(0,9)})
-tx(mk("TextLabel",r,{Size=U2(1,-110,0,18),Position=U2(0,10,0,5),Text=label,Font=F.GothamMedium,TextSize=11,TextColor3=TX}),label,en or label)
-local val=mk("TextLabel",r,{Size=U2(0,104,0,18),Position=U2(1,-112,0,5),Text="",Font=F.GothamBold,TextSize=11,TextColor3=C(190,120,255),TextXAlignment=Enum.TextXAlignment.Right})
-local track=mk("Frame",r,{Size=U2(1,-28,0,12),Position=U2(0,14,0,38),BackgroundColor3=C(58,50,60),Active=true})
+tx(mk("TextLabel",r,{Size=U2(1,-110,0,18),Position=U2(0,10,0,5),Text=label,Font=F.GothamMedium,TextSize=11,TextColor3=TX,ZIndex=204}),label,en or label)
+local val=mk("TextLabel",r,{Size=U2(0,104,0,18),Position=U2(1,-112,0,5),Text="",Font=F.GothamBold,TextSize=11,TextColor3=C(190,120,255),TextXAlignment=Enum.TextXAlignment.Right,ZIndex=204})
+local track=mk("Frame",r,{Size=U2(1,-28,0,12),Position=U2(0,14,0,38),BackgroundColor3=C(58,50,60),Active=true,ZIndex=204})
 mk("UICorner",track,{CornerRadius=UD(1,0)})
-local fill=mk("Frame",track,{Size=U2(0,0,1,0),BackgroundColor3=C(190,120,255)})
+local fill=mk("Frame",track,{Size=U2(0,0,1,0),BackgroundColor3=C(190,120,255),ZIndex=205})
 mk("UICorner",fill,{CornerRadius=UD(1,0)})
 local function paint()
 local v=tonumber(CFG[key]) or mn
@@ -239,20 +240,20 @@ end
 local function drop(par,label,key,options,cb,en)
 local r=row(par,44)
 tx(lab(r,label),label,en or label)
-local val=mk("TextLabel",r,{Size=U2(0,120,1,0),Position=U2(1,-132,0,0),Text=tostring(CFG[key]),Font=F.GothamBold,TextSize=11,TextColor3=C(190,120,255),TextXAlignment=Enum.TextXAlignment.Right})
+local val=mk("TextLabel",r,{Size=U2(0,120,1,0),Position=U2(1,-132,0,0),Text=tostring(CFG[key]),Font=F.GothamBold,TextSize=11,TextColor3=C(190,120,255),TextXAlignment=Enum.TextXAlignment.Right,ZIndex=204})
 conn(r.MouseButton1Click,function() if ST.drop then pcall(function() ST.drop:Destroy() end) ST.drop=nil end local w=math.max(r.AbsoluteSize.X,160) local h=#options*34+8 local x=math.clamp(r.AbsolutePosition.X,8,VPS.X-w-8) local y=math.min(r.AbsolutePosition.Y+r.AbsoluteSize.Y+2,VPS.Y-h-8) local pop=mk("Frame",gui,{Size=U2(0,w,0,h),Position=U2(0,x,0,y),BackgroundColor3=PN,ZIndex=500}) mk("UICorner",pop,{CornerRadius=UD(0,9)}) mk("UIListLayout",pop,{Padding=UD(0,2)}) mk("UIPadding",pop,{PaddingTop=UD(0,4),PaddingLeft=UD(0,4),PaddingRight=UD(0,4)}) for i,opt in ipairs(options) do local on=tostring(CFG[key])==opt local b=mk("TextButton",pop,{Size=U2(1,0,0,32),BackgroundColor3=on and RV or PN,Text=opt,Font=F.GothamMedium,TextSize=12,TextColor3=on and C(190,120,255) or TX,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=i,ZIndex=501}) mk("UICorner",b,{CornerRadius=UD(0,6)}) mk("UIPadding",b,{PaddingLeft=UD(0,10)}) conn(b.MouseButton1Click,function() CFG[key]=opt val.Text=opt saveCfg() pcall(function() pop:Destroy() end) ST.drop=nil if cb then pcall(cb,opt) end end) end ST.drop=pop end)
 return r
 end
 local function btn(par,label,fn,en)
 local r=row(par,44)
 tx(lab(r,label),label,en or label)
-mk("TextLabel",r,{Size=U2(0,16,1,0),Position=U2(1,-24,0,0),Text=">",Font=F.GothamBold,TextSize=14,TextColor3=C(190,120,255),TextXAlignment=Enum.TextXAlignment.Center})
+mk("TextLabel",r,{Size=U2(0,16,1,0),Position=U2(1,-24,0,0),Text=">",Font=F.GothamBold,TextSize=14,TextColor3=C(190,120,255),TextXAlignment=Enum.TextXAlignment.Center,ZIndex=204})
 conn(r.MouseButton1Click,function() pcall(fn) end)
 return r
 end
 local function note(par,t,en,h)
 ord=ord+1
-local l=mk("TextLabel",par,{Size=U2(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=RW,Text=t,Font=F.Gotham,TextSize=10.5,TextColor3=MU,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,LayoutOrder=ord})
+local l=mk("TextLabel",par,{Size=U2(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=RW,Text=t,Font=F.Gotham,TextSize=10.5,TextColor3=MU,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,LayoutOrder=ord,ZIndex=203})
 mk("UICorner",l,{CornerRadius=UD(0,9)})
 mk("UIPadding",l,{PaddingLeft=UD(0,10),PaddingRight=UD(0,10),PaddingTop=UD(0,8),PaddingBottom=UD(0,8)})
 tx(l,t,en or t)
