@@ -1,3 +1,6 @@
+-- Ln Hub Mobile - bootstrap com log de erro visivel
+local function boot()
+
 --// LN HUB MOBILE - inspirado no video (HUD + Aimbot + ESP + Combate)
 local P=game:GetService("Players")
 local RS=game:GetService("RunService")
@@ -708,5 +711,28 @@ do
   Store.LNH_STOP=cleanup
 
   task.delay(.6,function() notify("Ln HUB",T("Carregado! Toque no L para abrir o menu.","Loaded! Tap L to open the menu."),4) end)
+end
+
+end
+local ok,err=pcall(boot)
+if not ok then
+ pcall(function()
+  local g=Instance.new("ScreenGui")
+  g.Name="LnHub_Error"
+  g.IgnoreGuiInset=true
+  g.DisplayOrder=99999
+  g.Parent=(gethui and gethui()) or game:GetService("CoreGui") or LP:WaitForChild("PlayerGui")
+  local f=Instance.new("TextLabel",g)
+  f.Size=UDim2.new(1,-20,0,220)
+  f.Position=UDim2.new(0,10,0,10)
+  f.BackgroundColor3=Color3.fromRGB(50,12,12)
+  f.TextColor3=Color3.fromRGB(255,140,140)
+  f.Font=Enum.Font.GothamBold
+  f.TextSize=13
+  f.TextWrapped=true
+  f.TextXAlignment=Enum.TextXAlignment.Left
+  f.TextYAlignment=Enum.TextYAlignment.Top
+  f.Text="LN HUB - ERRO:\n"..tostring(err)
+ end)
 end
 
