@@ -29,7 +29,7 @@ local RV=C(42,36,48)
 local TX=C(240,236,241)
 local MU=C(152,144,154)
 local LOGO="https://raw.githubusercontent.com/Yuzorap53673gls/neter/main/hb2-logo.png"
-local CFG={ Aim=false,AimMode="FOV",FOV=180,ShowFOV=false,Sticky=true,AimPart="Head", Prediction=0.165,Smooth=4,WallCheck=false,TargetHud=false,LockCam=false,Rotate=false, FlashStep=false,FlashDist=14,TeamCheck=true, M1=false,M1Range=25,M1Ken=false,AutoSkill=false,SkillRange=100, BreakKen=false,BreakKey="X",AutoWeapon=false,SkillDelay=0.25, Dodge=false,DodgeTargetOnly=false,DodgeDist=90,WatchRange=350,DodgeCd=1,DodgeProj=false, Esp=false,Outline=true,OutlineColor="Vermelho",Avatar=true,Name=true,Level=true,Island=true, Health=true,Distance=true,FruitEsp=false,ChestEsp=false, Water=false,SpeedOn=false,Speed=200,JumpOn=false,Jump=100, DashOn=false,DashLen=80,ExtraDash=90,DashKey="Q", InfJump=false,Noclip=false,Fly=false,FlySpeed=120, AutoBuso=false,AutoKen=false,AutoV3=false,AutoV4=false,AutoPvp=false, MenuSize=1.25,MenuKey="LeftControl",Lang="Português",FpsBoost=false, AntiAfk=false,Rejoin=false,Notify=true, MacroSpeed=1,MacroLoop=false,MacroSlot="1",RecordKey="F6",PlayKey="F7", }
+local CFG={ Aim=false,AimMode="FOV",FOV=180,ShowFOV=false,Sticky=true,AimPart="Head", Prediction=0.165,Smooth=4,WallCheck=false,TargetHud=false,LockCam=false,Rotate=false, AimSkill=false,AimGun=false,LockKey="L",TargetKey="L",LockInRange=true,FlashStep=false,FlashDist=14,TeamCheck=true,FriendCheck=true, M1=false,M1Range=25,M1Ken=false,M1Fruit=false,AutoSkill=false,SkillRange=100, BreakKen=false,BreakKey="X",AutoWeapon=false,SkillDelay=0.25,WeaponPref="",SkillKeys="Z X C V F", Dodge=false,DodgeTargetOnly=false,DodgeDist=90,WatchRange=150,DodgeCd=1,DodgeProj=false, Esp=false,EspRange=350,Outline=true,OutlineColor="Vermelho",Avatar=true,Name=true,Level=true,Island=true, Health=true,Distance=true,FruitEsp=false,ChestEsp=false, Water=false,SpeedOn=false,Speed=200,JumpOn=false,Jump=100, DashOn=false,DashLen=80,ExtraDash=150,DashKey="Q", InfJump=false,Noclip=false,Fly=false,FlySpeed=120, AutoBuso=false,AutoKen=false,AutoV3=false,AutoV4=false,AutoPvp=false,AutoPvpOnDeath=false,SkipSafe=false, MenuSize=1.15,MenuKey="LeftControl",Lang="Português",FpsBoost=false, AntiAfk=false,Rejoin=false,Notify=true, MacroSpeed=1,MacroLoop=false,MacroSlot="1",RecordKey="F6",PlayKey="F7",MacroStopNoTarget=true, }
 local DEF={}
 for k,v in pairs(CFG) do DEF[k]=v end
 local MSLOTS={"2 Z | 1.5 M1 | 2.2 Sword X","","","",""}
@@ -43,7 +43,7 @@ copyMerge(CFG,Store.HB2_CFG or {})
 if type(Store.HB2_MACRO)=="table" then
 for i=1,5 do if type(Store.HB2_MACRO[i])=="string" then MSLOTS[i]=Store.HB2_MACRO[i] end end
 end
-local ST={cons={},esp={},itemEsp={},target=nil,thumbs={},ken={}, rec=false,rect=0,recsteps={},playing=false,playStop=false, cap=nil,drop=nil,dropT=0,macroBox=nil, fps=60,frames=0,fpsT=0,ping=0, flashT=0,dodgeT=0,skillT=0,m1T=0,skillIdx=0, lastDash=0,water=nil,flyBv=nil,noclip={},ncOn=false, lb=nil,seenAnim={},animT=0,dead=false,baseSpeed=16,baseJump=50, autoT={buso=0,ken=0,v3=0,v4=0,pvp=0},hud=nil,fov=nil,logoOk=false,pvpUnknown=false}
+local ST={cons={},esp={},itemEsp={},target=nil,thumbs={},ken={}, rec=false,rect=0,recsteps={},playing=false,playStop=false, cap=nil,drop=nil,dropT=0,macroBox=nil, fps=60,frames=0,fpsT=0,ping=0, flashT=0,dodgeT=0,skillT=0,m1T=0,skillIdx=0, lastDash=0,water=nil,flyBv=nil,noclip={},ncOn=false, lb=nil,seenAnim={},animT=0,dead=false,baseSpeed=16,baseJump=50, autoT={buso=0,ken=0,v3=0,v4=0,pvp=0},hud=nil,fov=nil,logoOk=false,pvpUnknown=false,lockedTarget=nil}
 local FN={}
 local function saveCfg()
 Store.HB2_CFG={}
@@ -75,25 +75,44 @@ local function T(a,b)
 if CFG.Lang=="English" then return b end
 return a
 end
+local ALIAS={M1="MouseButton1",LMB="MouseButton1",LEFT="LeftMouseButton",CTRL="LeftControl",LCCTRL="LeftControl",SHIFT="LeftShift",SPACE="Space",ESC="Escape",DEL="Delete",NUM0="Zero",NUM1="One",NUM2="Two",NUM3="Three",NUM4="Four",NUM5="Five",NUM6="Six",NUM7="Seven",NUM8="Eight",NUM9="Nine"}
+local function keyCodeOf(k)
+if typeof(k)=="EnumItem" then return k end
+local s=tostring(k or "")
+s=ALIAS[s:upper()] or s
+local ok,r=pcall(function() return KC[s:upper()] end)
+if ok and r then return r end
+ok,r=pcall(function() return KC[s] end)
+if ok and r then return r end
+return nil
+end
 local function press(key)
 if not key or key=="" then return false end
-local k=key
-if type(k)=="string" then
-local ok,r=pcall(function() return KC[k:upper()] end)
-if not ok or not r then return false end
-k=r
+local kc=keyCodeOf(key)
+if not kc then return false end
+local name=kc.Name
+if type(keypress)=="function" then
+if pcall(keypress,name) then return true end
+if pcall(keypress,kc) then return true end
 end
-local ok=pcall(function() keypress(k) end)
-if not ok then
-pcall(function() local vim=game:GetService("VirtualInputManager") vim:SendKeyEvent(true,k,false,game) task.wait(0.04) vim:SendKeyEvent(false,k,false,game) end)
+if type(firekeypress)=="function" and pcall(firekeypress,kc) then return true end
+local ok=pcall(function() local vim=game:GetService("VirtualInputManager") vim:SendKeyEvent(true,kc,false,game) task.wait(0.05) vim:SendKeyEvent(false,kc,false,game) end)
+return ok
 end
-return true
+local function clickPoint()
+local VPS=workspace.CurrentCamera.ViewportSize
+local x,y=VPS.X-26,VPS.Y-26
+pcall(function() if ST.win and ST.win.Parent then local a=ST.win.AbsolutePosition local s=ST.win.AbsoluteSize local cx,cy=a.X+s.X*0.5,a.Y+s.Y*0.5 if math.abs(cx-x)<40 and math.abs(cy-y)<40 then x,y=26,26 end end end)
+return x,y
 end
 local function m1()
-if type(mouse1click)=="function" then
-if pcall(mouse1click) then return end
+if type(mouse1click)=="function" and pcall(mouse1click) then return end
+local x,y=clickPoint()
+local ok=pcall(function() local vim=game:GetService("VirtualInputManager") vim:SendMouseButtonEvent(x,y,0,true,game,0) task.wait(0.045) vim:SendMouseButtonEvent(x,y,0,false,game,0) end)
+if ok then return end
+if type(mouse1down)=="function" and type(mouse1up)=="function" then
+pcall(mouse1down) task.wait(0.045) pcall(mouse1up)
 end
-pcall(function() local vim=game:GetService("VirtualInputManager") local x,y=0,0 pcall(function() local uis=game:GetService("UserInputService") local p=uis:GetMouseLocation() x,y=p.X,p.Y end) vim:SendMouseButtonEvent(x,y,0,true,game,0) task.wait(0.03) vim:SendMouseButtonEvent(x,y,0,false,game,0) end)
 end
 local function hasWord(s,list)
 s=string.lower(tostring(s or ""))
@@ -250,6 +269,7 @@ if v.o and v.o.Parent then v.o.Text=(CFG.Lang=="English") and v.b or v.a end
 end
 end
 local win=mk("Frame",gui,{Size=U2(0,WW,0,WH),Position=U2(0,math.max(8,(VPS.X-WW)/2),0,54),BackgroundColor3=BG,Active=true,ClipsDescendants=true})
+ST.win=win
 mk("UICorner",win,{CornerRadius=UD(0,11)})
 mk("UIStroke",win,{Color=C(58,44,52),Thickness=1,Transparency=.15})
 local uisc=mk("UIScale",win,{Scale=CFG.MenuSize})
@@ -466,7 +486,7 @@ local initial=type(get)=="function" and get() or get
 local box=mk("TextBox",r,{Size=U2(1,-24,0,28),Position=U2(0,12,0,27),BackgroundColor3=PN,Text=initial or "",PlaceholderText=ph or "",PlaceholderColor3=MU,Font=F.Gotham,TextSize=10.5,TextColor3=TX,TextXAlignment=Enum.TextXAlignment.Left,ClearTextOnFocus=false,MultiLine=false})
 mk("UICorner",box,{CornerRadius=UD(0,6)})
 mk("UIPadding",box,{PaddingLeft=UD(0,8),PaddingRight=UD(0,8)})
-conn(box.FocusLost,function() set(box.Text) end)
+conn(box.FocusLost,function() if ST.skipFocus or ST.rec then return end set(box.Text) end)
 return box
 end
 local function btn(par,label,fn,en)
@@ -497,9 +517,15 @@ drop(pgA,"Parte do Corpo","AimPart",{"Head","Torso"},nil,"Target Part")
 slider(pgA,"Predição de Movimento","Prediction",0,0.5,0.005,nil,"Prediction")
 slider(pgA,"Suavização","Smooth",1,20,1,nil,"Smoothness")
 tog(pgA,"Travar Câmera (Instantâneo)","LockCam",nil,"Lock Camera")
+bind(pgA,"Tecla Travar Câmera","LockKey","Lock Camera Key")
+bind(pgA,"Tecla Fixar Alvo no Inimigo","TargetKey","Lock Target Key")
+tog(pgA,"Fixar Alvo somente em Range","LockInRange",nil,"Lock Target In Range")
+tog(pgA,"Aimbot de Skills","AimSkill",nil,"Skill Aimbot")
+tog(pgA,"Aimbot de Armas / Tiro","AimGun",nil,"Gun Aimbot")
 tog(pgA,"Girar Personagem (Auto Rotate)","Rotate",nil,"Auto Rotate Character")
 tog(pgA,"Verificar Parede","WallCheck",nil,"Wall Check")
 tog(pgA,"Checagem de Time","TeamCheck",nil,"Team Check")
+tog(pgA,"Ignorar Amigos (Friend Check)","FriendCheck",nil,"Ignore Friends")
 slider(pgA,"Distância do Flash Step","FlashDist",8,40,1,nil,"Flash Distance"," st")
 tog(pgA,"Flash Step Automático","FlashStep",nil,"Auto Flash Step")
 tog(pgA,"HUD do Alvo","TargetHud",nil,"Target HUD")
@@ -509,12 +535,15 @@ sect(pgC,"COMBATE","COMBAT")
 tog(pgC,"Auto M1","M1",nil,"Auto M1")
 slider(pgC,"Alcance do M1","M1Range",5,80,1,nil,"M1 Range"," st")
 tog(pgC,"M1 só com Ken ligado","M1Ken",nil,"M1 Only When Ken On")
+tog(pgC,"M1 só com Fruta equipada","M1Fruit",nil,"M1 Fruit Only")
 tog(pgC,"Auto Skill","AutoSkill",nil,"Auto Skill")
 slider(pgC,"Alcance das Skills","SkillRange",10,400,5,nil,"Skill Range"," st")
 slider(pgC,"Velocidade das Skills","SkillDelay",0.1,1,0.05,nil,"Skill Speed"," s")
 tog(pgC,"Quebrar Ken Primeiro","BreakKen",nil,"Break Ken First")
 bind(pgC,"Tecla Quebra Ken","BreakKey","Ken Break Key")
 tog(pgC,"Auto Trocar Arma","AutoWeapon",nil,"Auto Change Weapon")
+inputBox(pgC,"Armas Preferidas (separadas por vírgula)",function() return CFG.WeaponPref end,function(t) CFG.WeaponPref=t saveCfg() end,"Ex: Saber, Dragon Sword, Shusui","Preferred Weapons",52)
+inputBox(pgC,"Teclas de Skill usadas no Auto Skill",function() return CFG.SkillKeys end,function(t) CFG.SkillKeys=t saveCfg() end,"Z X C V F","Skill Keys",52)
 sect(pgC,"MACRO RÁPIDO","QUICK MACRO")
 bind(pgC,"Tecla de Gravação","RecordKey","Record Key")
 bind(pgC,"Tecla de Reprodução","PlayKey","Play Key")
@@ -535,6 +564,7 @@ note(pgD,"O desvio detecta animações de skill de jogadores dentro do alcance e
 local pgV=newPage("Visual")
 sect(pgV,"ESP","ESP")
 tog(pgV,"Ativar ESP","Esp",nil,"Enable ESP")
+slider(pgV,"Distância Máxima do ESP","EspRange",80,1200,20,nil,"ESP Range"," st")
 tog(pgV,"Contorno dos Jogadores","Outline",nil,"Player Outline")
 drop(pgV,"Cor do Alvo","OutlineColor",{"Vermelho","Dourado","Verde","Azul","Roxo"},nil,"Target Color")
 tog(pgV,"Mostrar Avatar","Avatar",nil,"Show Avatar")
@@ -570,6 +600,8 @@ tog(pgM,"Auto Ligar Ken","AutoKen",function(v) FN.autoKen(v) end,"Auto Turn On K
 tog(pgM,"Auto Ligar V3","AutoV3",function(v) FN.autoV3(v) end,"Auto Turn On V3")
 tog(pgM,"Auto Ligar V4","AutoV4",function(v) FN.autoV4(v) end,"Auto Turn On V4")
 tog(pgM,"Auto Ativar PvP","AutoPvp",function(v) if v then FN.clickPvp() end end,"Auto Enable PvP")
+tog(pgM,"Ativar PvP ao Reviver","AutoPvpOnDeath",nil,"Enable PvP On Respawn")
+tog(pgM,"Atacar na Safe Zone (Skip Safe)","SkipSafe",nil,"Kill Players In Safe Zone")
 note(pgM,"Fly: WASD para andar, Espaço sobe e Shift desce. Dash: tecla configurada (padrão Q); aperte duas vezes rápido para o dash extra.","Fly: WASD to move, Space up and Shift down. Dash: bound key (default Q); double press for extra dash.",48)
 local pgK=newPage("Macro")
 sect(pgK,"GRAVAÇÃO","RECORDING")
@@ -583,8 +615,10 @@ local mb=inputBox(pgK,"Passos do Slot","",function(t) local n=tonumber(CFG.Macro
 ST.macroBox=mb
 slider(pgK,"Velocidade do Macro","MacroSpeed",0.25,3,0.25,nil,"Macro Speed","x")
 tog(pgK,"Repetir Macro em Loop","MacroLoop",nil,"Loop Macro")
+tog(pgK,"Parar se não houver Alvo","MacroStopNoTarget",nil,"Stop Without Target")
 btn(pgK,"Limpar Slot",function() FN.clearSlot() end,"Clear Slot")
 btn(pgK,"Copiar Slot",function() FN.copySlot() end,"Copy Slot")
+btn(pgK,"Colar Slot (Clipboard)",function() FN.pasteSlot() end,"Paste Slot (Clipboard)")
 btn(pgK,"Salvar no Slot",function() FN.saveSlot() end,"Save to Slot")
 note(pgK,"Formato: atraso + tecla, separados por |. Exemplo: 2 Z | 1.5 M1 | 2.2 Sword X. 'Sword' equipa uma arma antes da tecla. M1 = clique esquerdo.","Format: delay + key, separated by |. Example: 2 Z | 1.5 M1 | 2.2 Sword X. 'Sword' equips a weapon before the key. M1 = left click.",56)
 local pgS=newPage("Config")
@@ -656,6 +690,11 @@ if not c then return false end
 local h=c:FindFirstChildOfClass("Humanoid")
 if not h or h.Health<=0 then return false end
 if CFG.TeamCheck and p.Team and LP.Team and p.Team==LP.Team then return false end
+if CFG.FriendCheck then
+local fr=false
+pcall(function() fr=p:IsFriendsWith(LP.UserId) end)
+if fr then return false end
+end
 return true
 end
 local function partOf(c)
@@ -681,6 +720,11 @@ end
 local function findTarget()
 local c=cam()
 if not c then return nil end
+local locked=ST.lockedTarget
+if locked then
+if validTarget(locked) then return locked end
+ST.lockedTarget=nil
+end
 local vp=c.ViewportSize
 local center=Vector2.new(vp.X*0.5,vp.Y*0.5)
 local fovPx=tonumber(CFG.FOV) or 180
@@ -848,7 +892,9 @@ local h=c and c:FindFirstChildOfClass("Humanoid")
 local pos=c and c:FindFirstChild("HumanoidRootPart") and c.HumanoidRootPart.Position or Vector3.zero
 local me=hrp()
 local d=me and (me.Position-pos).Magnitude or 0
-e.bg.Enabled=true
+local inRange=d<=(tonumber(CFG.EspRange) or 350) or p==ST.target
+e.bg.MaxDistance=math.clamp(tonumber(CFG.EspRange) or 350,50,2000)
+e.bg.Enabled=inRange
 e.nm.Visible=CFG.Name
 e.nm.Text=p.DisplayName
 e.inf.Visible=CFG.Name
@@ -870,7 +916,7 @@ local hp=h and math.clamp(h.Health/math.max(h.MaxHealth,1),0,1) or 0
 e.hf.Size=U2(hp,0,1,0)
 e.hf.Visible=CFG.Health
 e.hb.Visible=CFG.Health
-e.hl.Enabled=CFG.Outline
+e.hl.Enabled=CFG.Outline and inRange
 e.hl.OutlineColor=(ST.target==p) and targetColor() or GD
 end
 end
@@ -1001,7 +1047,34 @@ end
 end
 end
 conn(RS.RenderStepped,function(dt) if not Store.HB2_RUNNING or not gui.Parent then return end fovStep() aimStep(dt) local f=ST.fps if type(f)~="number" then f=60 end ST.fps=f*0.9+(1/math.max(dt,0.0001))*0.1 end)
-task.spawn(function() while Store.HB2_RUNNING and gui.Parent do local ok,res=pcall(findTarget) if ok then ST.target=res else ST.target=nil end if ST.target and not validTarget(ST.target) then ST.target=nil end task.wait(0.07) end end)
+local targetHL=nil
+local function targetMark()
+if not CFG.Aim then
+if targetHL then pcall(function() targetHL:Destroy() end) targetHL=nil end
+return
+end
+local t=ST.target
+local c=t and validTarget(t) and t.Character
+if not c then
+if targetHL then pcall(function() targetHL:Destroy() end) targetHL=nil end
+return
+end
+if not targetHL or targetHL.Parent~=c then
+if targetHL then pcall(function() targetHL:Destroy() end) end
+targetHL=Instance.new("Highlight")
+targetHL.Name="HB2_TARGET_MARK"
+targetHL.FillTransparency=1
+targetHL.OutlineTransparency=0
+targetHL.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+targetHL.Parent=c
+end
+targetHL.OutlineColor=targetColor()
+targetHL.Enabled=true
+end
+FN.clearTargetMark=function()
+if targetHL then pcall(function() targetHL:Destroy() end) targetHL=nil end
+end
+task.spawn(function() while Store.HB2_RUNNING and gui.Parent do local ok,res=pcall(findTarget) if ok then ST.target=res else ST.target=nil end if ST.target and not validTarget(ST.target) then ST.target=nil end pcall(targetMark) task.wait(0.1) end end)
 task.spawn(function() while Store.HB2_RUNNING and gui.Parent do pcall(function() updateHud(ST.target) end) task.wait(0.12) end end)
 task.spawn(function() while Store.HB2_RUNNING and gui.Parent do pcall(updateEsp) task.wait(0.35) end end)
 task.spawn(function() while Store.HB2_RUNNING and gui.Parent do pcall(scanItems) task.wait(1.4) end end)
@@ -1048,6 +1121,28 @@ end
 local ok=pcall(function() h:EquipTool(best) end)
 return ok
 end
+local function snapAim()
+if not (CFG.AimSkill or CFG.AimGun) then return end
+local t=ST.target
+if not t or not validTarget(t) then return end
+local c=t.Character
+local part=c and partOf(c)
+if not part then return end
+local pos=part.Position
+local pr=tonumber(CFG.Prediction) or 0
+if pr>0 then pos=pos+part.AssemblyLinearVelocity*pr end
+local cam=workspace.CurrentCamera
+if cam then pcall(function() cam.CFrame=CFrame.lookAt(cam.CFrame.Position,pos) end) end
+end
+local function skillKeys()
+local keys={}
+for k in string.gmatch(tostring(CFG.SkillKeys or "Z X C V F"),"%S+") do
+table.insert(keys,k)
+end
+if #keys==0 then keys={"Z","X","C","V","F"} end
+return keys
+end
+FN.skillKeys=skillKeys
 local function combatStep()
 local t=ST.target
 if t and validTarget(t) then
@@ -1058,19 +1153,25 @@ if CFG.M1 and me and d<=(tonumber(CFG.M1Range) or 25) then
 local ken=plrKen(LP)
 local go=true
 if CFG.M1Ken and ken==false then go=false end
+if CFG.M1Fruit then
+local tool=LP.Character and LP.Character:FindFirstChildWhichIsA("Tool")
+if not tool or not string.find(string.lower(tool.Name),"fruit",1,true) then go=false end
+end
 if go and os.clock()-(ST.m1T or 0)>0.12 then
 ST.m1T=os.clock()
+if CFG.AimGun then snapAim() end
 m1()
 end
 end
 if CFG.AutoSkill and me and d<=(tonumber(CFG.SkillRange) or 100) then
 if os.clock()-(ST.skillT or 0)>=(tonumber(CFG.SkillDelay) or 0.25) then
 ST.skillT=os.clock()
+if CFG.AimSkill then snapAim() end
 if CFG.BreakKen and plrKen(t)==true then
 press(CFG.BreakKey)
 else
-local keys={"Z","X","C","V","F"}
-ST.skillIdx=((ST.skillIdx or 1)%#keys)+1
+local keys=skillKeys()
+ST.skillIdx=((ST.skillIdx or 0)%#keys)+1
 press(keys[ST.skillIdx])
 end
 end
@@ -1339,7 +1440,11 @@ conn(LP.Idled,function() if not CFG.AntiAfk then return end pcall(function() loc
 task.spawn(function() local cg=game:GetService("CoreGui") while Store.HB2_RUNNING and gui.Parent do if CFG.Rejoin then local ok,off=pcall(function() local pr=cg:FindFirstChild("RobloxPromptGui") local ov=pr and pr:FindFirstChild("promptOverlay") if ov and #ov:GetChildren()>0 then return true end return false end) if ok and off then pcall(function() TPS:Teleport(game.PlaceId,LP) end) break end end task.wait(2) end end)
 local function refreshSlot()
 local n=tonumber(CFG.MacroSlot) or 1
-if ST.macroBox then ST.macroBox.Text=MSLOTS[n] or "" end
+if ST.macroBox then
+ST.skipFocus=true
+ST.macroBox.Text=MSLOTS[n] or ""
+task.delay(0.08,function() ST.skipFocus=false end)
+end
 end
 FN.refreshSlot=refreshSlot
 local function saveMacroSlot()
@@ -1365,34 +1470,73 @@ notify(T("Macro","Macro"),T("Slot copiado","Slot copied"),3)
 end
 end
 FN.copySlot=copySlot
-local function addStep(key)
+local function pasteSlot()
+if type(getclipboard)~="function" then
+notify(T("Macro","Macro"),T("Clipboard indisponível","Clipboard unavailable"),3)
+return
+end
+local ok,txt=pcall(getclipboard)
+if not ok or type(txt)~="string" or txt=="" then
+notify(T("Macro","Macro"),T("Clipboard vazio","Empty clipboard"),3)
+return
+end
+local n=tonumber(CFG.MacroSlot) or 1
+MSLOTS[n]=txt
+saveMacro()
+refreshSlot()
+notify(T("Macro","Macro"),T("Macro colada no slot ","Macro pasted to slot ")..n,3)
+end
+FN.pasteSlot=pasteSlot
+local function addStep(key,dt)
 if not ST.recsteps then ST.recsteps={} end
 local now=os.clock()
 local last=ST.recLast or now
-local dt=math.max(now-last,0.05)
+local d=dt or math.max(now-last,0.05)
+if d>8 then d=0.6 end
 ST.recLast=now
-table.insert(ST.recsteps,{t=dt,key=key})
+table.insert(ST.recsteps,{t=d,key=tostring(key)})
 end
-local function record()
-if ST.rec then
-ST.rec=false
+FN.addStep=addStep
+local function encodeSteps()
 local out={}
 for _,s in ipairs(ST.recsteps or {}) do
 table.insert(out,string.format("%.2f %s",s.t,s.key))
 end
+return table.concat(out," | ")
+end
+local function record()
+if ST.rec then
+ST.rec=false
 local n=tonumber(CFG.MacroSlot) or 1
-MSLOTS[n]=table.concat(out," | ")
+MSLOTS[n]=encodeSteps()
 saveMacro()
 refreshSlot()
-notify(T("Macro","Macro"),T("Gravação salva no slot ","Recording saved to slot ")..n,4)
+notify(T("Macro","Macro"),T("Gravação salva no slot ","Recording saved to slot ")..n.." ("..tostring(#ST.recsteps)..T(" passos"," steps")..")",4)
 else
 ST.rec=true
 ST.recsteps={}
 ST.recLast=os.clock()
+pcall(function() if ST.macroBox then ST.macroBox:ReleaseFocus() end end)
 notify(T("Macro","Macro"),T("Gravando... aperte ","Recording... press ")..tostring(CFG.RecordKey)..T(" para parar"," to stop"),3)
 end
 end
 FN.record=record
+local function runStep(rest)
+rest=trim(rest)
+if rest=="" then return end
+local first,second=rest:match("^(%S+)%s+(.+)$")
+if first then
+local a=string.lower(first)
+if a=="sword" or a=="arma" or a=="weapon" or a=="eq" then
+equipBest(true)
+task.wait(0.12)
+if string.upper(trim(second))=="M1" then m1() else press(trim(second)) end
+return
+end
+end
+if string.upper(rest)=="M1" then m1() else press(rest) end
+end
+FN.runStep=runStep
 local function play()
 if ST.playing then
 ST.playStop=true
@@ -1406,7 +1550,7 @@ return
 end
 ST.playing=true
 ST.playStop=false
-task.spawn(function() local speed=math.clamp(tonumber(CFG.MacroSpeed) or 1,0.1,5) repeat for seg in string.gmatch(txt,"[^|]+") do if ST.playStop or not Store.HB2_RUNNING then break end seg=trim(seg) if seg~="" then local dl,rest=seg:match("^([%d%.]+)%s+(.+)$") if not dl then rest=seg dl="0.5" end local delay=(tonumber(dl) or 0.5)/speed task.wait(delay) if ST.playStop or not Store.HB2_RUNNING then break end local wp,kk=rest:match("^(%a+)%s+(%S+)$") local key=rest if wp and kk then local lw=string.lower(wp) if lw=="sword" or lw=="arma" or lw=="weapon" then equipBest(true) task.wait(0.15) key=kk end end if string.upper(key)=="M1" then m1() else press(key) end end end if CFG.MacroLoop and not ST.playStop then task.wait(0.4) end until not CFG.MacroLoop or ST.playStop or not Store.HB2_RUNNING ST.playing=false end)
+task.spawn(function() local speed=math.clamp(tonumber(CFG.MacroSpeed) or 1,0.1,5) local passes=0 repeat passes=passes+1 for seg in string.gmatch(txt,"[^|]+") do if ST.playStop or not Store.HB2_RUNNING then break end seg=trim(seg) if seg~="" then local dl,rest=seg:match("^([%d%.]+)%s*(.+)$") if not dl then rest=seg dl="0.5" end local delay=math.clamp((tonumber(dl) or 0.5)/speed,0,10) if delay>0 then task.wait(delay) end if ST.playStop or not Store.HB2_RUNNING then break end if CFG.MacroStopNoTarget and not (ST.target and validTarget(ST.target)) then ST.playStop=true notify(T("Macro","Macro"),T("Parado: sem alvo","Stopped: no target"),3) break end pcall(runStep,rest) end end if CFG.MacroLoop and not ST.playStop then task.wait(0.4) end until not CFG.MacroLoop or ST.playStop or not Store.HB2_RUNNING or passes>500 ST.playing=false end)
 end
 FN.play=play
 local fxSaved=nil
@@ -1457,6 +1601,7 @@ for _,e in pairs(ST.esp) do pcall(dropEsp,e) end
 ST.esp={}
 for _,e in pairs(ST.itemEsp) do pcall(function() if e.bg then e.bg:Destroy() end end) end
 ST.itemEsp={}
+if FN.clearTargetMark then pcall(FN.clearTargetMark) end
 pcall(fly,false)
 pcall(noclip,false)
 pcall(function() local h=hum() if h then if CFG.SpeedOn then h.WalkSpeed=ST.baseSpeed or 16 end if CFG.JumpOn then h.JumpPower=ST.baseJump or 50 end end end)
@@ -1476,7 +1621,8 @@ local ok,k=pcall(function() return KC[name] end)
 if ok and k then return k end
 return fallback
 end
-conn(UIS.InputBegan,function(i,gpe) if ST.cap or ST.drop then return end if ST.capDone and os.clock()-ST.capDone<0.2 then return end if UIS:GetFocusedTextBox() then return end if i.UserInputType==EIT.Keyboard then local mk=keyOf(CFG.MenuKey,KC.LeftControl) local rk=keyOf(CFG.RecordKey,KC.F6) local pk=keyOf(CFG.PlayKey,KC.F7) local dk=keyOf(CFG.DashKey,KC.Q) if i.KeyCode==mk and not gpe then setMini(win.Visible) return end if i.KeyCode==rk then record() return end if i.KeyCode==pk then play() return end if i.KeyCode==dk and CFG.DashOn and not gpe then local now=os.clock() if now-(ST.lastDash or 0)<0.45 then dash(true) else dash(false) end ST.lastDash=now return end if ST.rec and not gpe then addStep(i.KeyCode.Name) end elseif i.UserInputType==EIT.MouseButton1 and ST.rec and not gpe then addStep("M1") end end)
+conn(UIS.InputBegan,function(i,gpe) if not ST.rec then return end local rk=keyOf(CFG.RecordKey,KC.F6) if i.UserInputType==EIT.Keyboard then if i.KeyCode~=rk then addStep(i.KeyCode.Name) end elseif i.UserInputType==EIT.MouseButton1 or i.UserInputType==EIT.Touch then addStep("M1") end end)
+conn(UIS.InputBegan,function(i,gpe) if ST.cap or ST.drop then return end if ST.capDone and os.clock()-ST.capDone<0.2 then return end if UIS:GetFocusedTextBox() then return end if i.UserInputType==EIT.Keyboard then local mk=keyOf(CFG.MenuKey,KC.LeftControl) local rk=keyOf(CFG.RecordKey,KC.F6) local pk=keyOf(CFG.PlayKey,KC.F7) local dk=keyOf(CFG.DashKey,KC.Q) local lk=keyOf(CFG.LockKey,KC.G) local tk=keyOf(CFG.TargetKey,KC.F) if i.KeyCode==mk and not gpe then setMini(win.Visible) return end if i.KeyCode==lk and not gpe then CFG.LockCam=not CFG.LockCam saveCfg() notify(T("Mira","Aim"),T("Câmera travada: ","Camera locked: ")..(CFG.LockCam and "ON" or "OFF"),2) return end if i.KeyCode==tk and not gpe then if ST.lockedTarget and validTarget(ST.lockedTarget) then ST.lockedTarget=nil notify(T("Mira","Aim"),T("Alvo livre","Target freed"),2) else local t=ST.target if t and validTarget(t) then ST.lockedTarget=t notify(T("Mira","Aim"),T("Alvo fixado: ","Target locked: ")..t.DisplayName,2) end end return end if i.KeyCode==rk then record() return end if i.KeyCode==pk then play() return end if i.KeyCode==dk and CFG.DashOn and not gpe then local now=os.clock() if now-(ST.lastDash or 0)<0.45 then dash(true) else dash(false) end ST.lastDash=now return end end end)
 conn(UIS.JumpRequest,function() if CFG.InfJump then local h=myHum() if h then pcall(function() h:ChangeState(Enum.HumanoidStateType.Jumping) end) end end end)
 local function onChar(c)
 local h=c and c:WaitForChild("Humanoid",10)
@@ -1489,7 +1635,7 @@ ncSaved={}
 if CFG.SpeedOn then applySpeed() end
 if CFG.JumpOn then applyJump() end
 if CFG.Fly then task.wait(0.35) fly(true) end
-task.delay(1.2,function() if not Store.HB2_RUNNING then return end if CFG.AutoBuso then autoBuso(true) end if CFG.AutoKen then autoKen(true) end if CFG.AutoV4 then autoV4(true) elseif CFG.AutoV3 then autoV3(true) end if CFG.AutoPvp then ST.pvpUnknown=false clickPvp() end end)
+task.delay(1.2,function() if not Store.HB2_RUNNING then return end if CFG.AutoBuso then autoBuso(true) end if CFG.AutoKen then autoKen(true) end if CFG.AutoV4 then autoV4(true) elseif CFG.AutoV3 then autoV3(true) end if CFG.AutoPvp then ST.pvpUnknown=false clickPvp() end if CFG.AutoPvpOnDeath then ST.pvpUnknown=false clickPvp() end end)
 end
 conn(LP.CharacterAdded,onChar)
 if LP.Character then task.spawn(function() pcall(onChar,LP.Character) end) end
