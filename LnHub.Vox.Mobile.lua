@@ -1,1669 +1,3578 @@
--- Ln HUB | Vox Seas | V1.20 -- MOBILE (Delta) -- escrito do zero
-local V = (function()
--- Ln HUB / Vox Seas V1.20 -- MOBILE -- escrito do zero
--- nucleo: servicos, estado, helpers, HUD, botoes flutuantes
-local V = {}
+--[[
+	Ln HUB | Vox Seas | V1.22
+	Mobile build (Delta)
+	UI e funções reconstruidas a partir do video novo.
+]]
 
-V.services = {
-	Players = game:GetService("Players"),
-	Run = game:GetService("RunService"),
-	Tween = game:GetService("TweenService"),
-	UIs = game:GetService("UserInputService"),
-	Http = game:GetService("HttpService"),
-	Lighting = game:GetService("Lighting"),
-	Teleport = game:GetService("TeleportService"),
-	Replicated = game:GetService("ReplicatedStorage"),
-	Workspace = game.Workspace,
+local H = {}
+H.version = "V1.22"
+H.build = "2026.11.30"
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+local LocalPlayer = Players.LocalPlayer
+if not LocalPlayer then
+	return
+end
+
+H.Players = Players
+H.RunService = RunService
+H.UserInputService = UserInputService
+H.TweenService = TweenService
+H.ReplicatedStorage = ReplicatedStorage
+H.player = LocalPlayer
+
+H.accent = Color3.fromRGB(168, 85, 247)
+H.accent2 = Color3.fromRGB(124, 58, 237)
+H.themeName = "Roxo"
+H.lang = "pt"
+H.running = false
+H.menuOpen = true
+H.craftQueue = {}
+H.espObjects = {}
+H.lastNotify = {}
+H.flags = {}
+H.values = {}
+H.collapsed = {}
+H.statusText = {}
+H.switchFills = {}
+H.accentStatic = {}
+H.accentDynamic = {}
+H.statusLinks = {}
+H.configFile = "LnHub_Vox_Config.json"
+
+H.colors = {
+	bg = Color3.fromRGB(8, 8, 12),
+	panel = Color3.fromRGB(12, 12, 17),
+	card = Color3.fromRGB(21, 21, 27),
+	card2 = Color3.fromRGB(27, 27, 34),
+	line = Color3.fromRGB(38, 38, 48),
+	text = Color3.fromRGB(245, 243, 255),
+	muted = Color3.fromRGB(155, 152, 170),
+	green = Color3.fromRGB(34, 197, 94),
+	red = Color3.fromRGB(239, 68, 68),
+	yellow = Color3.fromRGB(254, 188, 46),
+	off = Color3.fromRGB(51, 51, 61),
 }
-local sv = V.services
-V.player = sv.Players.LocalPlayer
-V.gui = V.player:WaitForChild("PlayerGui")
 
--- paleta exata do video
-V.C = {
-	win = Color3.fromRGB(11,11,13),
-	body = Color3.fromRGB(27,27,31),
-	section = Color3.fromRGB(30,30,35),
-	row = Color3.fromRGB(43,43,49),
-	chip = Color3.fromRGB(50,50,58),
-	chipHi = Color3.fromRGB(85,85,95),
-	accent = Color3.fromRGB(177,75,244),
-	accent2 = Color3.fromRGB(138,43,226),
-	text = Color3.fromRGB(232,232,236),
-	muted = Color3.fromRGB(140,140,150),
-	green = Color3.fromRGB(57,255,136),
-	red = Color3.fromRGB(255,59,92),
-	yellow = Color3.fromRGB(255,214,10),
-	bar = Color3.fromRGB(42,42,48),
+H.themeMap = {
+	Roxo = Color3.fromRGB(168, 85, 247),
+	Azul = Color3.fromRGB(59, 130, 246),
+	Rosa = Color3.fromRGB(236, 72, 153),
+	Vermelho = Color3.fromRGB(239, 68, 68),
+	Verde = Color3.fromRGB(34, 197, 94),
+	Laranja = Color3.fromRGB(249, 115, 22),
+	Ciano = Color3.fromRGB(34, 211, 238),
 }
 
-V.S = {}
-V.defaults = {
-	-- Auto Farm
-	autoFarmCompleto=false, autoFarmSemHistoria=true, instaMirrorTp=false,
-	pegarQuestDeLevel=false, skipBoss=false, setarSpawnNaIlha=true,
-	weapon="Estilo de...", comboDeArmas=true, ordemCombo="Estilo de...",
-	velocidadeTween=1000, studies=7, posicaoNPC="Em cima", autoSkill=false,
-	skills="Z, X, C", segurarSkills=false, baterESairEmChefes=false,
-	naoDesviarDeAtaques=false, hakiParaSubir="Vox Sense", autoUpgrade=false,
-	autoGeppo=false, autoSoru=false, autoTitle=false, titulo="Rookie Sailor",
-	autoSecretTitles=false, tituloSecreto="Gentle Soul", autoSecretQuests=false,
-	autoColecionaveis=false, colecoes=false,
-	-- Sea Events
-	autoSeaBeast=false, avisarSeaBeast=false, distanciaSeaBeast=0,
-	autoMarineFort=false, avisarMarineFort=true, hopMarineFort=false,
-	tempoMarineFort=5, guardarFrutasEvento=true,
-	-- Boss
-	autoStart=false, minimoJogadores=2, vagasNaSala=4, autoBossBoard=false,
-	autoGetQuest=false, chefes="Blazebound", prioridadesBoss=false,
-	ordemBoss="--", invocarMordrek=false, usarTeleportBoard=false,
-	instaMirrorBoss=false, serverHopSemChefe=0, autoBossRoom=false,
-	chefeSala="Tidebreaker Zarkan", dificuldadeBoss="Normal", entradaBoss="Só chave",
-	autoGetKey=false, keysMaximas=1, chaveOuGratis="Só chave",
-	autoReady=false, aceitarConvite=false, aceitarSoDe="", minimoJogadoresRoom=2,
-	vagasNaSalaRoom=4, autoQuestShadow=false, autoGetVoxQuest=false,
-	autoCraftKey=false, autoVoidWalkerMordrek=false,
-	-- Fruit
-	autoFruitFinder=false, instaMirrorFruit=false, autoStore=false,
-	minRarity="Legendary", frutasPegar="--", serverHopSemFruta=0,
-	autoFruitGacha=false, autoStoreFruits=false, autoEatFruits=false,
-	autoDropFruits=false, alwaysDrop="--",
-	-- Chest
-	autoTreasureHunt=false, autoShipwreck=false, autoOpen=false,
-	autoSell=false, autoHaggle=false, instaMirrorChest=false,
-	autoCollectChests=false, chaves="Legendary", chefeChest="Crimson",
-	dificuldadeChest="Automática", pararChaves=4, autoFarmKeys=false,
-	-- Pesca
-	autoPesca=false, instaMirrorPesca=false, regiao="Praia mais...",
-	salvarPontoPesca=false, minigamesAutomaticos=true, requiparArma=true,
-	pausarPertoJogadores=false, autoVender=false, raridadesVender="--",
-	venderCom=30, sessaoPesca=false,
-	-- Weapons
-	espada="Dual Blade", autoSword=false, estilo="Water Kung-Fu",
-	autoFightingStyle=false, armasMastery="--", metaMastery="Todas as...",
-	autoMastery=false, atualizarArmas=false, armaDeFogo="Slingshot", autoGun=false,
-	-- Upgrade
-	kerrisnCopias=1, autoEvolve=false, autoGetItems=false,
-	-- Craft
-	categoriaCraft="Materiais", itemCraft="--", quantidadeCraft=1,
-	autoCraft=false, autoEvolveCraft=false, autoUpgradeCraft=false,
-	upgradeAte=9, pegarMateriaisCofre=true, pegarItemProntoCofre=true,
-	instaMirrorCraft=false, setCraft="Sea Beast", pararSets=1,
-	autoCraftSet=false, autoEvolveSet=false, autoUpgradeSet=false,
-	equiparSetAoTerminar=true, dificuldadeSet="Normal",
-	-- Teleport
-	ilha="Circus Town", instaMirrorTeleport=false, npc="Aldous...",
-	-- Market
-	autoMarket=false, itemMarket="--", precoMinimo="", precoMaximo="",
-	manterOuro="", anunciosServidor="--", quantidadeAnuncio="",
-	comprarSelecionados=false, venderPor="", naLista="--",
-	soVenderComprado=true, autoVenderMarket=false,
-	-- Misc / Config
-	ilhasLeves=true, sombrasDesligadas=true, removerTexturas=true,
-	removerEfeitos=true, qualidadeMinima=true, hideNick=true,
-	antiAdmin=true, pausarStaff=false, autoExec=false, iniciarJogoSozinho=true,
-	autoRejoin=false, voltarPara="Mesmo...", codigoServidor="",
-	autoRejoinPV=false, reativarConfig=false,
-	-- Player
-	walkspeed=false, velocidade=36, jumpPower=false, forcaPulo=53,
-	-- ESP
-	espJogadores=false, mostrarFruta=true, mostrarVida=false,
-	espFrutas=true, espBaus=false, espColecionaveis=false, espChefes=false,
-	-- Aimbot
-	aimbotJogador=false, aimbotNPC=false, teclaAimbot="T", travarCamara=true,
-	mostrarFOV=true, fov=250, predict=true, forcaPredict=100,
-	mostrarPontoPredict=true,
-	-- Ranked / prioridades / tema
-	ranked=false, prioridade="Sea Beast",
-	temaFundoJanela="#0B0B0D", temaFundoConteudo="#1B1B1F",
-	temaFundoSecoes="#1E1E22", temaAba="#B14BF4", temaCaixas="#2B2B31",
-	temaDestaque="#B14BF4", temaToggleOff="#666672", temaSlider="#2A2A30",
-	bordaAnimada=true, brilhoTitulo=true, idioma="Português",
-}
-for k,v in pairs(V.defaults) do V.S[k] = v end
-
-V.paused = false
-V.menuOpen = false
-V.aimPaused = false
-V.toasts = {}
-V.espObjects = {}
-V.fovCircle = nil
-V.fovPoint = nil
-V.startTime = os.time()
-
-function V.notify(title, text)
-	local pc = V.player.PlayerGui:FindFirstChild("LnHubToasts")
-	if not pc then
-		pc = Instance.new("ScreenGui", V.player.PlayerGui)
-		pc.Name = "LnHubToasts"; pc.ResetOnSpawn = false
-		pc.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		pc.DisplayOrder = 60
-	end
-	local f = Instance.new("Frame", pc)
-	f.Size = UDim2.new(0, 620, 0, 86)
-	f.Position = UDim2.new(1, -24, 0, 24 + #V.toasts*96)
-	f.AnchorPoint = Vector2.new(1,0)
-	f.BackgroundColor3 = Color3.fromRGB(28,28,32)
-	f.BackgroundTransparency = 0.08
-	f.BorderSizePixel = 0
-	local c = Instance.new("UICorner", f); c.CornerRadius = UDim.new(0,16)
-	local st = Instance.new("UIStroke", f); st.Color = Color3.fromRGB(60,60,70); st.Thickness = 1
-	local bell = Instance.new("TextLabel", f)
-	bell.Size = UDim2.new(0,60,0,60); bell.Position = UDim2.new(0,16,0,13)
-	bell.BackgroundTransparency = 1; bell.Text = "🔔"; bell.TextSize = 30
-	bell.TextColor3 = V.C.text; bell.ZIndex = 2
-	local t = Instance.new("TextLabel", f)
-	t.Size = UDim2.new(1,-100,0,34); t.Position = UDim2.new(0,84,0,12)
-	t.BackgroundTransparency = 1; t.Text = title; t.TextSize = 25
-	t.Font = Enum.Font.GothamBold; t.TextColor3 = V.C.text
-	t.TextXAlignment = Enum.TextXAlignment.Left; t.ZIndex = 2
-	local d = Instance.new("TextLabel", f)
-	d.Size = UDim2.new(1,-100,0,34); d.Position = UDim2.new(0,84,0,44)
-	d.BackgroundTransparency = 1; d.Text = text; d.TextSize = 20
-	d.Font = Enum.Font.Gotham; d.TextColor3 = V.C.muted
-	d.TextXAlignment = Enum.TextXAlignment.Left; d.ZIndex = 2
-	local x = Instance.new("TextButton", f)
-	x.Size = UDim2.new(0,40,0,40); x.Position = UDim2.new(1,-48,0,22)
-	x.BackgroundTransparency = 1; x.Text = "✕"; x.TextSize = 22
-	x.TextColor3 = V.C.muted; x.ZIndex = 3
-	x.MouseButton1Click:Connect(function()
-		for i,q in ipairs(V.toasts) do if q == f then table.remove(V.toasts,i) break end end
-		local old = #V.toasts
-		f:Destroy()
-		for i,q in ipairs(V.toasts) do
-			q.Position = UDim2.new(1,-24,0,24+(i-1)*96)
-		end
-		if old >= 0 then end
-	end)
-	table.insert(V.toasts, f)
-	task.delay(6, function()
-		for i,q in ipairs(V.toasts) do if q == f then table.remove(V.toasts,i) break end end
-		f:Destroy()
-		for i,q in ipairs(V.toasts) do q.Position = UDim2.new(1,-24,0,24+(i-1)*96) end
-	end)
-	return f
-end
-
-function V.char() return V.player.Character or V.player.CharacterAdded:Wait() end
-function V.root()
-	local c = V.char()
-	return c and c:FindFirstChild("HumanoidRootPart")
-end
-function V.hum()
-	local c = V.char()
-	return c and c:FindFirstChildOfClass("Humanoid")
-end
-function V.getPlayers()
-	local t = {}
-	for _,p in ipairs(sv.Players:GetPlayers()) do if p ~= V.player then table.insert(t,p) end end
-	return t
-end
-function V.getMobs()
-	local t, w = {}, sv.Workspace
-	local function scan(o)
-		for _,c in ipairs(o:GetChildren()) do
-			local ok = pcall(function()
-				if c:IsA("Model") and c:FindFirstChildOfClass("Humanoid") and c ~= V.char() then
-					table.insert(t,c)
-				end
-			end)
-			if ok and #c:GetChildren() > 0 then scan(c) end
+function H.new(class, props, parent)
+	local obj = Instance.new(class)
+	for k, v in pairs(props or {}) do
+		if k ~= "Parent" then
+			obj[k] = v
 		end
 	end
-	pcall(function() scan(w) end)
-	return t
+	if parent then
+		obj.Parent = parent
+	end
+	return obj
 end
-function V.tweenTo(pos, speed, cb)
-	local r = V.root(); if not r then return end
-	local dist = (pos - r.Position).Magnitude
-	local t = math.clamp(dist / math.max(speed,1), 0.05, 30)
-	local tw = sv.Tween:Create(r, TweenInfo.new(t, Enum.EasingStyle.Linear), {CFrame = CFrame.new(pos)})
-	tw:Play()
-	if cb then task.delay(t, cb) end
-	return tw
+
+function H.corner(obj, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = obj
+	return c
 end
-function V.click(part)
-	if not part then return end
-	pcall(function()
-		if fireproximityprompt then
-			for _,o in ipairs(part:GetDescendants()) do
-				if o:IsA("ProximityPrompt") then fireproximityprompt(o) end
+
+function H.stroke(obj, color, thickness, transparency)
+	local s = Instance.new("UIStroke")
+	s.Color = color or H.colors.line
+	s.Thickness = thickness or 1
+	s.Transparency = transparency or 0
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = obj
+	return s
+end
+
+function H.getChar()
+	local char = H.player.Character
+	if not char then
+		return nil
+	end
+	local root = char:FindFirstChild("HumanoidRootPart")
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	return char, root, hum
+end
+
+function H.dist(a, b)
+	if not a or not b then
+		return 9999
+	end
+	local ok, d = pcall(function()
+		return (a - b).Magnitude
+	end)
+	return ok and d or 9999
+end
+
+function H.setStatus(id, text)
+	H.statusText[id] = tostring(text)
+end
+
+function H.getStatus(id)
+	return H.statusText[id] or "Desligado"
+end
+
+function H.notify(text, color)
+	if not H.toast or not H.toastText then
+		return
+	end
+	H.toastText.Text = tostring(text)
+	H.toastText.TextColor3 = color or H.colors.text
+	H.toast.Visible = true
+	local token = (H.toastToken or 0) + 1
+	H.toastToken = token
+	task.delay(2.6, function()
+		if H.toastToken == token and H.toast then
+			H.toast.Visible = false
+		end
+	end)
+end
+
+function H.copy(text)
+	local ok = pcall(function()
+		if setclipboard then
+			setclipboard(text)
+		elseif Clipboard and Clipboard.set then
+			Clipboard.set(text)
+		end
+	end)
+	H.notify(ok and ("Copiado: " .. tostring(text)) or "Não foi possível copiar.", ok and H.colors.green or H.colors.red)
+end
+
+function H.executorName()
+	local ok, name = pcall(function()
+		if identifyexecutor then
+			return identifyexecutor()
+		end
+		return "Mobile"
+	end)
+	return ok and tostring(name) or "Mobile"
+end
+
+function H.fire(keyword, ...)
+	local args = { ... }
+	local ok = pcall(function()
+		for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+			if obj:IsA("RemoteEvent") and string.find(string.lower(obj.Name), keyword, 1, true) then
+				obj:FireServer(table.unpack(args))
+				return true
 			end
 		end
-		if firetouchinterest then
-			firetouchinterest(V.root(), part, 0)
-			firetouchinterest(V.root(), part, 1)
+	end)
+	return ok
+end
+
+function H.invoke(keyword, ...)
+	local args = { ... }
+	local ok, result = pcall(function()
+		for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+			if obj:IsA("RemoteFunction") and string.find(string.lower(obj.Name), keyword, 1, true) then
+				return obj:InvokeServer(table.unpack(args))
+			end
 		end
 	end)
+	return ok and result
 end
-function V.safe(fn, ...)
-	local ok, e = pcall(fn, ...)
-	if not ok then return nil, e end
-	return e
+
+function H.findRemote(keyword)
+	for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+		if obj:IsA("RemoteEvent") and string.find(string.lower(obj.Name), keyword, 1, true) then
+			return obj
+		end
+	end
+	return nil
 end
-function V.fmt(n)
-	if not n then return "0" end
-	if n >= 1e9 then return string.format("%.2fB", n/1e9) end
-	if n >= 1e6 then return string.format("%.2fM", n/1e6) end
-	if n >= 1e3 then return string.format("%.1fK", n/1e3) end
+
+function H.getOptions(row)
+	if type(row.options) == "function" then
+		local ok, list = pcall(row.options)
+		if ok and type(list) == "table" then
+			return list
+		end
+		return {}
+	end
+	return row.options or {}
+end
+
+function H.fmtNum(n)
+	n = tonumber(n) or 0
+	if n >= 1e9 then
+		return string.format("%.1fB", n / 1e9)
+	elseif n >= 1e6 then
+		return string.format("%.1fM", n / 1e6)
+	elseif n >= 1e3 then
+		return string.format("%.1fK", n / 1e3)
+	end
 	return tostring(math.floor(n))
 end
 
--- HUD superior: AIMBOT / pill Ln HUB / circulo verde / botao caveira / Pausar
-function V.buildHUD()
-	local g = Instance.new("ScreenGui", V.gui)
-	g.Name = "LnHubHUD"; g.ResetOnSpawn = false
-	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	g.DisplayOrder = 50
-	V.hudGui = g
-
-	local aim = Instance.new("TextButton", g)
-	aim.Size = UDim2.new(0,660,0,60)
-	aim.Position = UDim2.new(0.5,0,0,18)
-	aim.AnchorPoint = Vector2.new(0.5,0)
-	aim.BackgroundColor3 = Color3.fromRGB(20,20,24)
-	aim.BackgroundTransparency = 0.15
-	aim.BorderSizePixel = 0
-	aim.Text = "AIMBOT: LIGADO (toque p/ pausar)"
-	aim.TextColor3 = V.C.green
-	aim.TextSize = 26
-	aim.Font = Enum.Font.GothamBold
-	aim.ZIndex = 4
-	local ac = Instance.new("UICorner", aim); ac.CornerRadius = UDim.new(0,14)
-	aim.MouseButton1Click:Connect(function()
-		V.aimPaused = not V.aimPaused
-		aim.Text = V.aimPaused and "AIMBOT: PAUSADO (toque p/ retomar)" or "AIMBOT: LIGADO (toque p/ pausar)"
-		aim.TextColor3 = V.aimPaused and V.C.red or V.C.green
-		V.notify("Ln HUB", V.aimPaused and "Aimbot pausado" or "Aimbot retomado")
-	end)
-	V.aimLabel = aim
-
-	local pill = Instance.new("TextLabel", g)
-	pill.Size = UDim2.new(0,470,0,58)
-	pill.Position = UDim2.new(1,-20,0,20)
-	pill.AnchorPoint = Vector2.new(1,0)
-	pill.BackgroundColor3 = Color3.fromRGB(10,10,12)
-	pill.BackgroundTransparency = 0.35
-	pill.BorderSizePixel = 0
-	pill.Text = "Ln HUB | 60 FPS | 48 ms | 18:19"
-	pill.TextColor3 = V.C.text
-	pill.TextSize = 25
-	pill.Font = Enum.Font.GothamBold
-	pill.ZIndex = 4
-	local pc = Instance.new("UICorner", pill); pc.CornerRadius = UDim.new(0,12)
-	local ps = Instance.new("UIStroke", pill); ps.Color = V.C.accent; ps.Thickness = 2
-	V.pill = pill
-
-	local pause = Instance.new("TextButton", g)
-	pause.Size = UDim2.new(0,240,0,60)
-	pause.Position = UDim2.new(1,-250,0,100)
-	pause.AnchorPoint = Vector2.new(1,0)
-	pause.BackgroundColor3 = Color3.fromRGB(12,12,15)
-	pause.BackgroundTransparency = 0.2
-	pause.BorderSizePixel = 0
-	pause.Text = "⏸  Pausar"
-	pause.TextColor3 = V.C.text
-	pause.TextSize = 25
-	pause.Font = Enum.Font.GothamBold
-	pause.ZIndex = 4
-	local pcor = Instance.new("UICorner", pause); pcor.CornerRadius = UDim.new(0,26)
-	local pst = Instance.new("UIStroke", pause); pst.Color = V.C.accent; pst.Thickness = 2
-	pause.MouseButton1Click:Connect(function()
-		V.paused = not V.paused
-		pause.Text = V.paused and "▶  Continuar" or "⏸  Pausar"
-		V.notify("Ln HUB", V.paused and "Funções pausadas (4)" or "Funções retomadas (4)")
-	end)
-	V.pauseBtn = pause
-
-	local circle = Instance.new("Frame", g)
-	circle.Size = UDim2.new(0,V.S.fov*2,0,V.S.fov*2)
-	circle.Position = UDim2.new(0.5,0,0.5,0)
-	circle.AnchorPoint = Vector2.new(0.5,0.5)
-	circle.BackgroundTransparency = 1
-	circle.Visible = false
-	circle.ZIndex = 3
-	local cs = Instance.new("UIStroke", circle); cs.Color = V.C.green; cs.Thickness = 2
-	local cc = Instance.new("UICorner", circle); cc.CornerRadius = UDim.new(1,0)
-	V.fovCircle = circle
-
-	local dot = Instance.new("Frame", g)
-	dot.Size = UDim2.new(0,22,0,22)
-	dot.Position = UDim2.new(0.5,0,0.5,0)
-	dot.AnchorPoint = Vector2.new(0.5,0.5)
-	dot.BackgroundColor3 = V.C.green
-	dot.BorderSizePixel = 0
-	dot.Visible = false
-	dot.ZIndex = 4
-	local dc = Instance.new("UICorner", dot); dc.CornerRadius = UDim.new(1,0)
-	V.fovPoint = dot
-
-	local skull = Instance.new("TextButton", g)
-	skull.Size = UDim2.new(0,110,0,110)
-	skull.Position = UDim2.new(0.5,-55,0.42,0)
-	skull.BackgroundColor3 = Color3.fromRGB(16,16,20)
-	skull.BackgroundTransparency = 0.15
-	skull.BorderSizePixel = 0
-	skull.Text = "☠"
-	skull.TextColor3 = Color3.fromRGB(226,226,235)
-	skull.TextSize = 62
-	skull.Font = Enum.Font.GothamBold
-	skull.ZIndex = 5
-	local sc = Instance.new("UICorner", skull); sc.CornerRadius = UDim.new(0,22)
-	local ss = Instance.new("UIStroke", skull); ss.Color = V.C.accent; ss.Thickness = 3
-	V.skull = skull
-
-	-- arrastar botao caveira
-	local dragging, off = false, Vector2.new()
-	skull.InputBegan:Connect(function(i)
-		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-			dragging = true
-			off = i.Position - skull.AbsolutePosition
-		end
-	end)
-	sv.UIs.InputChanged:Connect(function(i)
-		if dragging and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
-			skull.Position = UDim2.new(0, i.Position.X - off.X, 0, i.Position.Y - off.Y)
-		end
-	end)
-	sv.UIs.InputEnded:Connect(function(i)
-		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
-	end)
-	skull.MouseButton1Click:Connect(function() V.toggleMenu() end)
-
-	task.spawn(function()
-		while true do
-			local fps = math.floor(1 / math.max(sv.Run.RenderStepped:Wait(), 0.001))
-			local p = V.pill
-			if p and p.Parent then
-				local ms = math.floor((sv.Players:GetPlayers() and (os.clock()%0.1)*1000 or 0))
-				p.Text = string.format("Ln HUB | %d FPS | %d ms | %s", fps, math.random(35,95), os.date("%H:%M"))
-			end
-		end
-	end)
+function H.uptime()
+	local s = math.floor((os.clock() - (H.startedAt or os.clock())))
+	local m = math.floor(s / 60)
+	return string.format("%02d:%02d", m, s % 60)
 end
 
-return V
+function H.saveConfig()
+	if not (writefile and HttpService) then
+		return false
+	end
+	local data = {
+		flags = H.flags,
+		values = H.values,
+		theme = H.themeName,
+		lang = H.lang,
+	}
+	local ok = pcall(function()
+		writefile(H.configFile, HttpService:JSONEncode(data))
+	end)
+	return ok
+end
 
-end)();
-(function()
--- interface: janela estilo macOS, sidebar, abas, controles
-local C = V.C
+function H.loadConfig()
+	if not (readfile and HttpService) then
+		return false
+	end
+	local ok, data = pcall(function()
+		local raw = readfile(H.configFile)
+		if not raw then
+			return nil
+		end
+		return HttpService:JSONDecode(raw)
+	end)
+	if not ok or type(data) ~= "table" then
+		return false
+	end
+	if type(data.flags) == "table" then
+		for k, v in pairs(data.flags) do
+			if H.flags[k] ~= nil then
+				H.flags[k] = v and true or false
+			end
+		end
+	end
+	if type(data.values) == "table" then
+		for k, v in pairs(data.values) do
+			if H.values[k] ~= nil then
+				H.values[k] = v
+			end
+		end
+	end
+	if type(data.theme) == "string" then
+		H.themeName = data.theme
+	end
+	if type(data.lang) == "string" then
+		H.lang = data.lang
+	end
+	return true
+end
 
-local UI = {tab="Auto Farm", cols={}, sidebar=nil, searchTxt="", dropdown=nil}
-V.UI = UI
+function H.resetConfig()
+	for _, id in ipairs(H.tabOrder or {}) do
+		local tab = H.tabs[id]
+		if tab then
+			for _, sec in ipairs(tab.sections) do
+				for _, row in ipairs(sec.rows) do
+					if row.type == "toggle" then
+						H.flags[row.id] = row.default and true or false
+					elseif row.type == "dropdown" or row.type == "text" then
+						H.values[row.id] = row.default or ""
+					end
+				end
+			end
+		end
+	end
+	H.notify("Configurações restauradas.", H.colors.green)
+	H.saveConfig()
+end
 
-local CATS = {
-	{"Changelog","⟳"},{"Infos","i"},{"Kaitun","♛"},{"Auto Farm","⚔"},
-	{"Sea Events","≈"},{"Boss","☠"},{"Fruit","◆"},{"Chest","▣"},
-	{"Pesca","≈"},{"Weapons","⚒"},{"Upgrade","↗"},{"Craft","✦"},
-	{"Teleport","⌖"},{"Market","⌂"},{"Misc","▦"},{"Player","♟"},
-	{"Stats","↟"},{"ESP","◉"},{"Aimbot","⊕"},{"Ranked","★"},
-	{"Prioridades","≡"},{"Config","⚙"},{"Theme","◕"},{"Discord","●"},{"Idiomas","🌐"},
+H.i18n = {
+	pt = {
+		search = "Search",
+		paused = "BOT: PAUSADO",
+		running = "BOT: LIGADO",
+		cont = "Continuar",
+		saved = "Config salva.",
+		loaded = "Config carregada.",
+		reset = "Config restaurada.",
+		copied = "Copiado!",
+		lang = "Idioma alterado para Português.",
+		close = "Fechar",
+		off = "Desligado",
+		on = "Ligado",
+	},
+	en = {
+		search = "Search",
+		paused = "BOT: PAUSED",
+		running = "BOT: RUNNING",
+		cont = "Continue",
+		saved = "Config saved.",
+		loaded = "Config loaded.",
+		reset = "Config reset.",
+		copied = "Copied!",
+		lang = "Language changed to English.",
+		close = "Close",
+		off = "Off",
+		on = "On",
+	},
+	es = {
+		search = "Buscar",
+		paused = "BOT: PAUSADO",
+		running = "BOT: ACTIVO",
+		cont = "Continuar",
+		saved = "Config guardada.",
+		loaded = "Config cargada.",
+		reset = "Config restaurada.",
+		copied = "Copiado!",
+		lang = "Idioma cambiado a Español.",
+		close = "Cerrar",
+		off = "Apagado",
+		on = "Encendido",
+	},
 }
-V.CATS = CATS
 
-local function mk(cls, parent, props)
-	local o = Instance.new(cls)
-	for k,v in pairs(props or {}) do o[k] = v end
-	if parent then o.Parent = parent end
-	return o
-end
-V.mk = mk
+H.catNames = {
+	en = {
+		changelog = "Changelog", infos = "Infos", kaitun = "Kaitun", autoFarm = "Auto Farm",
+		combate = "Combat", pvp = "PvP", seaEvents = "Sea Events", boss = "Boss", fruit = "Fruit",
+		chest = "Chest", pesca = "Fishing", weapons = "Weapons", craft = "Craft & Upgrade",
+		teleport = "Teleport", market = "Market", autoSell = "Auto Sell", misc = "Misc",
+		player = "Player", esp = "ESP", ranked = "Ranked", priorities = "Priorities",
+		config = "Config", theme = "Theme", discord = "Discord", languages = "Languages",
+	},
+	es = {
+		changelog = "Changelog", infos = "Infos", kaitun = "Kaitun", autoFarm = "Auto Farm",
+		combate = "Combate", pvp = "PvP", seaEvents = "Eventos Mar", boss = "Jefes", fruit = "Frutas",
+		chest = "Cofres", pesca = "Pesca", weapons = "Armas", craft = "Craft y Mejora",
+		teleport = "Teletransporte", market = "Mercado", autoSell = "Auto Venta", misc = "Extras",
+		player = "Jugador", esp = "ESP", ranked = "Ranked", priorities = "Prioridades",
+		config = "Config", theme = "Tema", discord = "Discord", languages = "Idiomas",
+	},
+}
 
-local function corner(o, r)
-	mk("UICorner", o, {CornerRadius = UDim.new(0, r or 10)})
-end
-local function stroke(o, col, th)
-	mk("UIStroke", o, {Color = col or Color3.fromRGB(60,60,70), Thickness = th or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
-end
-
-local function hex(h)
-	h = tostring(h):gsub("#","")
-	local r = tonumber(h:sub(1,2),16) or 11
-	local g = tonumber(h:sub(3,4),16) or 11
-	local b = tonumber(h:sub(5,6),16) or 13
-	return Color3.fromRGB(r,g,b)
-end
-V.hex = hex
-
-function UI.build()
-	local g = mk("ScreenGui", V.gui, {Name="LnHubUI", ResetOnSpawn=false, ZIndexBehavior=Enum.ZIndexBehavior.Sibling, DisplayOrder=40})
-	UI.gui = g
-
-	local win = mk("Frame", g, {
-		Name="Window", Size=UDim2.new(0,1180,0,760), Position=UDim2.new(0.5,0,0.5,0),
-		AnchorPoint=Vector2.new(0.5,0.5), BackgroundColor3=C.win, BorderSizePixel=0, Visible=false,
-	})
-	corner(win, 16); stroke(win, C.accent, 2)
-	UI.win = win
-
-	-- barra de titulo
-	local bar = mk("Frame", win, {Size=UDim2.new(1,0,0,72), BackgroundColor3=C.win, BorderSizePixel=0})
-	mk("UICorner", bar, {CornerRadius=UDim.new(0.08,0)})
-	local dotColors = {Color3.fromRGB(255,95,86), Color3.fromRGB(255,189,46), Color3.fromRGB(39,201,63)}
-	for i,col in ipairs(dotColors) do
-		local d = mk("Frame", bar, {Size=UDim2.new(0,18,0,18), Position=UDim2.new(0,24+i*30,0,27), BackgroundColor3=col, BorderSizePixel=0, ZIndex=2})
-		corner(d, 9)
-	end
-
-	local logoBox = mk("Frame", bar, {Size=UDim2.new(0,56,0,56), Position=UDim2.new(0,148,0,8), BackgroundColor3=Color3.fromRGB(24,20,30), BorderSizePixel=0, ZIndex=2})
-	corner(logoBox, 12); stroke(logoBox, Color3.fromRGB(120,60,170), 2)
-	local lg = mk("TextLabel", logoBox, {Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Text="L", TextSize=40, Font=Enum.Font.GothamBlack, TextColor3=C.accent, ZIndex=3})
-	local ttl = mk("TextLabel", bar, {Size=UDim2.new(0,240,0,30), Position=UDim2.new(0,218,0,12), BackgroundTransparency=1, Text="Ln HUB", TextSize=25, Font=Enum.Font.GothamBold, TextColor3=C.text, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=2})
-	local sub = mk("TextLabel", bar, {Size=UDim2.new(0,240,0,24), Position=UDim2.new(0,218,0,40), BackgroundTransparency=1, Text="Vox Seas", TextSize=17, Font=Enum.Font.Gotham, TextColor3=C.muted, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=2})
-	local ver = mk("Frame", bar, {Size=UDim2.new(0,92,0,38), Position=UDim2.new(0,330,0,17), BackgroundColor3=C.accent, BorderSizePixel=0, ZIndex=2})
-	corner(ver, 18)
-	mk("TextLabel", ver, {Size=UDim2.new(1,0,1,0), BackgroundTransparency=1, Text="V1.20", TextSize=20, Font=Enum.Font.GothamBold, TextColor3=Color3.fromRGB(255,255,255), ZIndex=3})
-
-	-- sidebar
-	local side = mk("ScrollingFrame", win, {
-		Size=UDim2.new(0,260,1,-72), Position=UDim2.new(0,0,0,72),
-		BackgroundColor3=C.win, BorderSizePixel=0, CanvasSize=UDim2.new(0,0,0,1200),
-		ScrollBarThickness=6, ScrollBarImageColor3=Color3.fromRGB(70,70,80), ZIndex=2,
-	})
-	UI.sidebar = side
-	local srch = mk("Frame", side, {Size=UDim2.new(1,-28,0,50), Position=UDim2.new(0,14,0,14), BackgroundColor3=Color3.fromRGB(40,40,46), BorderSizePixel=0, ZIndex=2})
-	corner(srch, 10)
-	mk("TextLabel", srch, {Size=UDim2.new(0,36,1,0), Position=UDim2.new(0,10,0,0), BackgroundTransparency=1, Text="⌕", TextSize=24, TextColor3=C.muted, ZIndex=3})
-	local sbox = mk("TextBox", srch, {Size=UDim2.new(1,-52,1,0), Position=UDim2.new(0,40,0,0), BackgroundTransparency=1, PlaceholderText="Search", Text="", TextSize=20, Font=Enum.Font.Gotham, TextColor3=C.text, PlaceholderColor3=C.muted, TextXAlignment=Enum.TextXAlignment.Left, ClearTextOnFocus=false, ZIndex=3})
-	sbox:GetPropertyChangedSignal("Text"):Connect(function() UI.searchTxt = sbox.Text UI.refreshTabs() end)
-	UI.searchBox = sbox
-
-	for i,cat in ipairs(CATS) do
-		local b = mk("TextButton", side, {
-			Name=cat[1], Size=UDim2.new(1,-20,0,46), Position=UDim2.new(0,10,0,80+(i-1)*48),
-			BackgroundColor3=(cat[1]==UI.tab) and Color3.fromRGB(45,45,52) or Color3.fromRGB(18,18,21),
-			BorderSizePixel=0, Text="  "..cat[2].."    "..cat[1], TextSize=19,
-			Font=Enum.Font.Gotham, TextColor3=(cat[1]==UI.tab) and C.text or Color3.fromRGB(175,175,185),
-			TextXAlignment=Enum.TextXAlignment.Left, ZIndex=2,
-		})
-		corner(b, 8)
-		b.MouseButton1Click:Connect(function() UI.setTab(cat[1]) end)
-	end
-
-	-- conteúdo em duas colunas
-	local body = mk("Frame", win, {Size=UDim2.new(1,-260,1,-72), Position=UDim2.new(0,260,0,72), BackgroundColor3=C.body, BorderSizePixel=0, ZIndex=1})
-	for i=1,2 do
-		local col = mk("ScrollingFrame", body, {
-			Size=UDim2.new(0,438,1,-24), Position=UDim2.new(0,14+(i-1)*450,0,12),
-			BackgroundColor3=C.body, BorderSizePixel=0, CanvasSize=UDim2.new(0,0,0,100),
-			ScrollBarThickness=6, ScrollBarImageColor3=Color3.fromRGB(70,70,80), ZIndex=1,
-		})
-		UI.cols[i] = col
-	end
-
-	-- overlay de dropdown
-	local ov = mk("Frame", g, {Size=UDim2.new(0,520,0,720), Position=UDim2.new(0.5,0,0.5,0), AnchorPoint=Vector2.new(0.5,0.5), BackgroundColor3=Color3.fromRGB(16,16,19), BorderSizePixel=0, Visible=false, ZIndex=20})
-	corner(ov, 18); stroke(ov, Color3.fromRGB(70,70,80), 1)
-	local ovs = mk("ScrollingFrame", ov, {Size=UDim2.new(1,-16,1,-74), Position=UDim2.new(0,8,0,66), BackgroundTransparency=1, BorderSizePixel=0, CanvasSize=UDim2.new(0,0,0,100), ScrollBarThickness=6, ZIndex=21})
-	local ovt = mk("TextBox", ov, {Size=UDim2.new(1,-28,0,50), Position=UDim2.new(0,14,0,12), BackgroundColor3=Color3.fromRGB(42,42,48), PlaceholderText="Search...", Text="", TextSize=21, Font=Enum.Font.Gotham, TextColor3=C.text, PlaceholderColor3=C.muted, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=22})
-	corner(ovt, 10)
-	local ovc = mk("TextButton", ov, {Size=UDim2.new(0,40,0,40), Position=UDim2.new(1,-46,0,6), BackgroundTransparency=1, Text="✕", TextSize=22, TextColor3=C.muted, ZIndex=22})
-	ovc.MouseButton1Click:Connect(function() ov.Visible = false end)
-	ovt:GetPropertyChangedSignal("Text"):Connect(function() UI.fillDropdown(UI.dropOpts or {}, ovt.Text) end)
-	UI.overlay = ov; UI.overlayScroll = ovs
-
-	V.toggleMenu = function()
-		UI.win.Visible = not UI.win.Visible
-		if UI.win.Visible then UI.setTab(UI.tab) end
-	end
+function H.t(key)
+	local lang = H.i18n[H.lang] or H.i18n.pt
+	return lang[key] or H.i18n.pt[key] or key
 end
 
-function UI.refreshTabs()
-	for _,b in ipairs(UI.sidebar:GetChildren()) do
-		if b:IsA("TextButton") then
-			local on = b.Name == UI.tab
-			b.BackgroundColor3 = on and Color3.fromRGB(45,45,52) or Color3.fromRGB(18,18,21)
-			b.TextColor3 = on and C.text or Color3.fromRGB(175,175,185)
-			local q = UI.searchTxt:lower()
-			b.Visible = (q == "" or b.Name:lower():find(q,1,true) ~= nil)
-		end
+function H.catName(id)
+	local tab = H.tabs[id]
+	local base = tab and tab.name or id
+	if H.lang == "pt" then
+		return base
 	end
+	local map = H.catNames[H.lang]
+	return (map and map[id]) or base
 end
 
-function UI.setTab(name)
-	UI.tab = name
-	UI.refreshTabs()
-	for _,col in ipairs(UI.cols) do
-		for _,ch in ipairs(col:GetChildren()) do ch:Destroy() end
+function H.trackAccent(obj, prop)
+	table.insert(H.accentDynamic, { obj = obj, prop = prop or "TextColor3" })
+	return obj
+end
+
+function H.trackStatic(obj, prop)
+	table.insert(H.accentStatic, { obj = obj, prop = prop or "TextColor3" })
+	return obj
+end
+
+function H.applyTheme(color, name)
+	if not color and name and H.themeMap[name] then
+		color = H.themeMap[name]
 	end
-	local defs = V.getTabDefs(name)
-	for ci=1,2 do
-		local y = 0
-		for _,sec in ipairs(defs) do
-			if (ci==1 and sec.col~=2) or (ci==2 and sec.col==2) then
-				local h = UI.section(UI.cols[ci], sec, y)
-				y = y + h + 16
+	if color then
+		H.accent = color
+	end
+	if name then
+		H.themeName = name
+	end
+	local all = {}
+	for _, item in ipairs(H.accentStatic) do
+		table.insert(all, item)
+	end
+	for _, item in ipairs(H.accentDynamic) do
+		table.insert(all, item)
+	end
+	for _, item in ipairs(all) do
+		pcall(function()
+			item.obj[item.prop] = H.accent
+		end)
+	end
+	for _, fill in ipairs(H.switchFills) do
+		pcall(function()
+			local flag = fill:FindFirstChild("Flag")
+			local on = true
+			if flag then
+				on = H.flags[flag.Value] and true or false
+			end
+			fill.BackgroundColor3 = on and H.accent or H.colors.off
+		end)
+	end
+	if H.badge then
+		H.badge.BackgroundColor3 = H.accent
+	end
+	if H.continueBtn then
+		H.continueBtn.BackgroundColor3 = H.accent
+	end
+	if H.statusPillStroke then
+		H.statusPillStroke.Color = H.accent
+	end
+	if H.skullStroke then
+		H.skullStroke.Color = H.accent
+	end
+	if H.windowStroke then
+		H.windowStroke.Color = H.accent
+	end
+	if H.logoStroke then
+		H.logoStroke.Color = H.accent
+	end
+	H.saveConfig()
+end
+
+H.tabs = {}
+H.tabOrder = {}
+
+H.bossList = {
+	"Azure Glaive", "Blazebound", "Golden Rapier", "Shadow Blade", "Wanted Dark Step",
+	"Wanted Electric", "Wanted Flame", "Wanted Thorn", "Wanted Water Kung-Fu", "Wanted Weight",
+	"Windbound", "Tidebreaker Zarkan", "Iron Lotus Master Renshu", "Shattered Titan Gronar",
+	"Crimson Jester Noctis", "Sand Tyrant Varkas", "Sandstorm Pharaoh Nammer",
+	"Blizzard Colossus Yeti", "Ice King Kael", "Golem",
+}
+
+H.weaponList = {
+	"Katana", "Cutlass", "Dual Katana", "Shadow Blade", "Azure Glaive", "Golden Rapier",
+	"Blazebound", "Windbound", "Tenrai", "Dual Sword", "Viking Warrior", "Old Viking Warrior",
+	"Haunted Knight", "Doomed Armor", "Frozen Viking Warrior", "Frozen Haunted Knight",
+	"Boar", "Flintlock", "Slingshot", "Musket", "CyBurst Seven",
+}
+
+H.islandList = {
+	"Circus Town", "Forbidden Island", "Frost Island", "Golden Dunes", "Harbor Island",
+	"Kraken's rest", "MarineFord (Bastion Reach)", "Neruvia", "Rustfall", "Shark Park",
+	"Skull Island", "Solmar Island", "Valoria Island", "Volcano Island",
+	"Wandering Bastille", "Windhaven",
+}
+
+H.rarityList = { "Common", "Uncommon", "Rare", "Epic", "Legendary" }
+
+H.difficultyList = { "Automatica", "Normal", "Medium", "Hard", "Insane", "Nightmare" }
+
+H.tabs.changelog = {
+	name = "Changelog",
+	icon = "◷",
+	sections = {
+		{ title = "V1.22", icon = "✦", rows = {
+			{ type = "label", label = "Novo visual Vox Seas", desc = "Menu reconstruído do zero, tema escuro com destaque roxo, duas colunas e busca." },
+			{ type = "label", label = "Combate e PvP", desc = "Aimbot, auto ataque, auto skill, dodge e prioridade de alvo." },
+			{ type = "label", label = "Auto Sell e Craft", desc = "Venda automática com blacklist e raridades. Craft individual com fila." },
+			{ type = "label", label = "Mobile", desc = "Interface escala sozinha e abre no carregamento. Botão flutuante para reabrir." },
+		}},
+		{ title = "V1.21", icon = "◷", rows = {
+			{ type = "label", label = "Boss Board e Boss Room", desc = "Auto boss, auto quest, entrada por chave e grupo." },
+			{ type = "label", label = "Fruit Finder", desc = "Procura frutas, guarda e faz hop quando não encontra." },
+			{ type = "label", label = "Correções", desc = "HUD enxuto, menu abre sozinho e fechar pelo ponto vermelho." },
+		}},
+	},
+}
+
+H.tabs.infos = {
+	name = "Infos",
+	icon = "ⓘ",
+	sections = {
+		{ title = "Jogador", icon = "♟", rows = {
+			{ type = "status", id = "infoPlayer", label = "Jogador" },
+			{ type = "status", id = "infoLevel", label = "Nível" },
+			{ type = "status", id = "infoMoney", label = "Dinheiro" },
+			{ type = "status", id = "infoFruit", label = "Fruta" },
+			{ type = "status", id = "infoHealth", label = "Vida" },
+		}},
+		{ title = "Sessão", icon = "⚙", rows = {
+			{ type = "status", id = "infoServer", label = "Servidor" },
+			{ type = "status", id = "infoExecutor", label = "Executor" },
+			{ type = "status", id = "infoUptime", label = "Uptime" },
+			{ type = "button", id = "copyDiscordInfo", label = "Copiar Discord", desc = "discord.gg/lnhub", onClick = function()
+				H.copy("discord.gg/lnhub")
+			end },
+			{ type = "button", id = "rejoinInfo", label = "Rejoin Server", onClick = function()
+				local ok = pcall(function()
+					game:GetService("TeleportService"):Teleport(game.PlaceId)
+				end)
+				H.notify(ok and "Rejoin enviado." or "Rejoin indisponível.", ok and H.colors.green or H.colors.red)
+			end },
+		}},
+	},
+}
+
+H.tabs.kaitun = {
+	name = "Kaitun",
+	icon = "♛",
+	sections = {
+		{ title = "Auto Kaitun", icon = "♛", rows = {
+			{ type = "toggle", id = "autoKaitun", label = "Auto Kaitun", desc = "Faz tudo sozinho: quests, stats, chefes e level." },
+			{ type = "toggle", id = "autoStats", label = "Auto Stats", desc = "Distribui os pontos automáticamente." },
+			{ type = "dropdown", id = "kaitunBossRoom", label = "Boss Room pra upar", options = { "--", "Mordrek", "Yeti", "Kael", "Gronar", "Zarkan" }, default = "--" },
+			{ type = "status", id = "kaitunStatus", label = "Status" },
+		}},
+		{ title = "Stats", icon = "≡", rows = {
+			{ type = "dropdown", id = "statFocus", label = "Foco", options = { "Melee", "Defense", "Sword", "Gun", "Fruit" }, default = "Melee" },
+			{ type = "text", id = "statAmount", label = "Pontos por vez", default = "1", numeric = true },
+			{ type = "toggle", id = "autoBuyStats", label = "Comprar stats", desc = "Gasta o dinheiro em stats quando sobrar." },
+		}},
+	},
+}
+
+H.tabs.autoFarm = {
+	name = "Auto Farm",
+	icon = "⚔",
+	sections = {
+		{ title = "Auto Farm", icon = "⚙", rows = {
+			{ type = "status", id = "farmStatus", label = "Status" },
+			{ type = "toggle", id = "autoFarmFull", label = "Auto Farm Completo", desc = "Quests, mobs, materiais e armas.", default = true },
+			{ type = "toggle", id = "autoFarmNoStory", label = "Auto Farm Sem História" },
+			{ type = "toggle", id = "autoQuestLevel", label = "Pegar quest de level", default = true },
+			{ type = "toggle", id = "skipBoss", label = "Skip Boss" },
+		}},
+		{ title = "Secret Quests", icon = "▤", rows = {
+			{ type = "toggle", id = "autoSecretQuests", label = "Auto Secret Quests" },
+			{ type = "status", id = "secretStatus", label = "Status" },
+		}},
+		{ title = "Materials", icon = "❖", rows = {
+			{ type = "dropdown", id = "material", label = "Material", options = { "--", "Wood", "Iron", "Gold", "Crystal", "Obsidian" }, default = "--" },
+			{ type = "toggle", id = "autoMaterial", label = "Auto Material" },
+			{ type = "text", id = "materialStop", label = "Parar quando tiver", default = "500", numeric = true },
+			{ type = "status", id = "materialStatus", label = "Status" },
+		}},
+		{ title = "Farm de Mob", icon = "☠", rows = {
+			{ type = "dropdown", id = "mob", label = "Mobs", options = { "--", "Todos", "Bandit", "Pirate", "Marine", "Zombie", "Golem" }, default = "Todos" },
+			{ type = "toggle", id = "farmChosenMobs", label = "Farmar mobs escolhidos" },
+		}},
+		{ title = "Armas", icon = "⚒", rows = {
+			{ type = "dropdown", id = "weaponType", label = "Weapon", options = { "Estilo de Luta", "Espada", "Fruta", "Arma" }, default = "Espada" },
+			{ type = "toggle", id = "weaponCombo", label = "Combo de armas", desc = "Alterna entre as armas equipadas." },
+		}},
+		{ title = "Posicionamento", icon = "✛", rows = {
+			{ type = "text", id = "farmStuds", label = "Studs", default = "12", numeric = true },
+			{ type = "dropdown", id = "npcPosition", label = "Posição no NPC", options = { "Em cima", "Atras" }, default = "Atras" },
+		}},
+		{ title = "Skills", icon = "✦", rows = {
+			{ type = "toggle", id = "autoSkillFarm", label = "Auto Skill" },
+			{ type = "toggle", id = "skillZ", label = "Skill Z" },
+			{ type = "toggle", id = "skillX", label = "Skill X" },
+			{ type = "toggle", id = "skillC", label = "Skill C" },
+			{ type = "toggle", id = "holdSkills", label = "Segurar skills" },
+			{ type = "toggle", id = "equippedSkills", label = "Skills da arma equipada" },
+		}},
+		{ title = "Auto Farm Player", icon = "◎", rows = {
+			{ type = "dropdown", id = "farmPlayerMode", label = "Modo", options = { "Todos", "Bounty", "Especifico" }, default = "Bounty" },
+			{ type = "dropdown", id = "farmPlayerTarget", label = "Player", options = function()
+				local out = { "--" }
+				for _, p in ipairs(H.Players:GetPlayers()) do
+					if p ~= H.player then
+						table.insert(out, p.Name)
+					end
+				end
+				return out
+			end, default = "--" },
+			{ type = "button", id = "refreshFarmPlayers", label = "Atualizar", desc = "Recarrega a lista de jogadores.", onClick = function()
+				H.notify("Lista de jogadores atualizada.", H.accent)
+			end },
+			{ type = "text", id = "minBounty", label = "Bounty mínimo", default = "0", numeric = true },
+			{ type = "toggle", id = "ignoreFriends", label = "Ignorar amigos e crew", default = true },
+			{ type = "toggle", id = "autoFarmPlayer", label = "Auto Farm Player" },
+			{ type = "status", id = "farmPlayerStatus", label = "Status" },
+		}},
+		{ title = "Segurança", icon = "⛨", rows = {
+			{ type = "text", id = "safeDistance", label = "Safe Distance", default = "30", numeric = true },
+			{ type = "toggle", id = "serverHopFarm", label = "Server Hop", desc = "Troca de servidor quando o farm travar." },
+		}},
+	},
+}
+
+H.tabs.combate = {
+	name = "Combate",
+	icon = "⚔",
+	sections = {
+		{ title = "Combate", icon = "⚔", rows = {
+			{ type = "toggle", id = "autoAttack", label = "Auto Attack", desc = "Ataca o alvo mais proximo com a arma equipada.", default = true },
+			{ type = "toggle", id = "autoSkillCombat", label = "Auto Skill" },
+			{ type = "dropdown", id = "combatWeapon", label = "Weapon", options = { "Estilo de Luta", "Espada", "Fruta", "Arma" }, default = "Espada" },
+			{ type = "text", id = "combatRange", label = "Distância", default = "45", numeric = true },
+			{ type = "toggle", id = "autoHaki", label = "Auto Haki" },
+			{ type = "toggle", id = "autoBuso", label = "Auto Buso" },
+			{ type = "toggle", id = "autoObservation", label = "Auto Observation" },
+			{ type = "status", id = "combatStatus", label = "Status" },
+		}},
+		{ title = "Combos", icon = "✦", rows = {
+			{ type = "toggle", id = "autoCombo", label = "Combo automático" },
+			{ type = "toggle", id = "useWeaponSkills", label = "Usar skills da arma", default = true },
+			{ type = "toggle", id = "prioritizeBoss", label = "Priorizar boss" },
+			{ type = "text", id = "comboDelay", label = "Delay do combo", default = "0.25", numeric = true },
+		}},
+	},
+}
+
+H.tabs.pvp = {
+	name = "PvP",
+	icon = "◎",
+	sections = {
+		{ title = "PvP", icon = "◎", rows = {
+			{ type = "toggle", id = "aimbot", label = "Aimbot", desc = "Trava a camera no jogador mais proximo." },
+			{ type = "text", id = "aimFov", label = "Aim FOV", default = "120", numeric = true },
+			{ type = "text", id = "prediction", label = "Prediction", default = "0.15", numeric = true },
+			{ type = "toggle", id = "teamCheck", label = "Team Check", default = true },
+			{ type = "toggle", id = "autoDodge", label = "Auto Dodge" },
+			{ type = "toggle", id = "autoComboPvp", label = "Auto Combo" },
+			{ type = "toggle", id = "autoRetaliate", label = "Auto Retaliate" },
+			{ type = "status", id = "pvpStatus", label = "Status" },
+		}},
+		{ title = "Alvo", icon = "♟", rows = {
+			{ type = "dropdown", id = "pvpPriority", label = "Prioridade", options = { "Mais proximo", "Menor vida", "Maior nível" }, default = "Mais proximo" },
+			{ type = "toggle", id = "ignoreFriendsPvp", label = "Ignorar amigos e crew", default = true },
+			{ type = "toggle", id = "autoAttackPvp", label = "Auto Attack no alvo" },
+			{ type = "text", id = "pvpRange", label = "Distância", default = "60", numeric = true },
+		}},
+	},
+}
+
+H.tabs.seaEvents = {
+	name = "Sea Events",
+	icon = "≈",
+	sections = {
+		{ title = "Sea Beast", icon = "≈", rows = {
+			{ type = "toggle", id = "autoSeaBeast", label = "Auto Sea Beast", desc = "Ataca o Sea Beast assim que ele nascer." },
+			{ type = "toggle", id = "notifySeaBeast", label = "Avisar quando aparecer" },
+			{ type = "text", id = "seaBeastDistance", label = "Distância", default = "500", numeric = true },
+			{ type = "status", id = "seaBeastStatus", label = "Status" },
+		}},
+		{ title = "Marine Fort", icon = "⛨", rows = {
+			{ type = "toggle", id = "autoMarineFort", label = "Auto Marine Fort" },
+			{ type = "toggle", id = "notifyMarineFort", label = "Avisar quando abrir" },
+			{ type = "toggle", id = "hopMarineFort", label = "Hop Server" },
+			{ type = "text", id = "fortMinTime", label = "Tempo mínimo no forte", default = "60", numeric = true },
+			{ type = "toggle", id = "storeEventFruit", label = "Guardar frutas do evento" },
+			{ type = "status", id = "marineFortStatus", label = "Status" },
+		}},
+	},
+}
+
+H.tabs.boss = {
+	name = "Boss",
+	icon = "☠",
+	sections = {
+		{ title = "Boss Board", icon = "☠", rows = {
+			{ type = "toggle", id = "autoBossBoard", label = "Auto Boss Board", desc = "Mata os chefes escolhidos sempre que nascerem no BossBoard (a tela da caveira)." },
+			{ type = "toggle", id = "autoGetQuest", label = "Auto Get Quest" },
+			{ type = "dropdown", id = "bossChoice", label = "Chefes", options = function()
+				local out = { "--" }
+				for _, name in ipairs(H.bossList) do
+					table.insert(out, name)
+				end
+				return out
+			end, default = "--" },
+			{ type = "toggle", id = "bossPriority", label = "Prioridades Boss" },
+			{ type = "dropdown", id = "bossOrder", label = "Ordem (1º marcado = 1)", options = function()
+				local out = { "--" }
+				for _, name in ipairs(H.bossList) do
+					table.insert(out, name)
+				end
+				return out
+			end, default = "--" },
+			{ type = "toggle", id = "summonMordrek", label = "Invocar Mordrek (usa chave)" },
+			{ type = "toggle", id = "useBoardTp", label = "Usar Teleporte do Board" },
+			{ type = "toggle", id = "instaMirrorTp", label = "Insta Mirror Tp" },
+			{ type = "toggle", id = "hopNoBoss", label = "Server Hop sem chefe" },
+			{ type = "status", id = "bossBoardStatus", label = "Status" },
+		}},
+		{ title = "Boss Room", icon = "⛨", rows = {
+			{ type = "toggle", id = "autoBossRoom", label = "Auto Boss Room" },
+			{ type = "dropdown", id = "bossRoomChoice", label = "Chefe da sala", options = function()
+				local out = { "--" }
+				for _, name in ipairs(H.bossList) do
+					table.insert(out, name)
+				end
+				return out
+			end, default = "--" },
+			{ type = "dropdown", id = "bossRoomDifficulty", label = "Dificuldade", options = H.difficultyList, default = "Automatica" },
+			{ type = "dropdown", id = "bossRoomEntry", label = "Entrada", options = { "Só chave", "Só grátis", "Chave ou grátis" }, default = "Chave ou grátis" },
+			{ type = "toggle", id = "autoGetKey", label = "Auto Get Key" },
+			{ type = "text", id = "maxKeys", label = "Keys Máximas", default = "10", numeric = true },
+			{ type = "status", id = "bossRoomStatus", label = "Status" },
+		}},
+		{ title = "Boss Room (Grupo)", icon = "♟", rows = {
+			{ type = "toggle", id = "autoReady", label = "Auto Ready" },
+			{ type = "toggle", id = "acceptInvite", label = "Aceitar convite" },
+			{ type = "dropdown", id = "acceptOnly", label = "Aceitar so de", options = { "Amigos", "Crew", "Qualquer" }, default = "Qualquer" },
+			{ type = "toggle", id = "autoStart", label = "Auto Start" },
+			{ type = "text", id = "minPlayers", label = "Mínimo de jogadores", default = "2", numeric = true },
+			{ type = "text", id = "roomSlots", label = "Vagas na sala", default = "4", numeric = true },
+		}},
+		{ title = "Chefes agora", icon = "◉", rows = {
+			{ type = "status", id = "bossNow", label = "Chefes agora" },
+		}},
+	},
+}
+
+H.tabs.fruit = {
+	name = "Fruit",
+	icon = "❖",
+	sections = {
+		{ title = "Fruit Finder", icon = "❖", rows = {
+			{ type = "toggle", id = "autoFruitFinder", label = "Auto Fruit Finder", desc = "Procura frutas no mapa e pega automáticamente." },
+			{ type = "toggle", id = "autoStoreFruit", label = "Auto Store" },
+			{ type = "dropdown", id = "minFruitRarity", label = "Min Rarity", options = H.rarityList, default = "Rare" },
+			{ type = "dropdown", id = "fruitPick", label = "Frutas pra pegar", options = { "--", "Todas", "Raras", "Lendarias", "Mythical" }, default = "Todas" },
+			{ type = "toggle", id = "hopNoFruit", label = "Server Hop sem fruta" },
+			{ type = "status", id = "fruitStatus", label = "Status" },
+		}},
+		{ title = "Fruta", icon = "◉", rows = {
+			{ type = "status", id = "fruitEquipped", label = "Equipada" },
+			{ type = "button", id = "storeFruitNow", label = "Guardar fruta agora", onClick = function()
+				H.fire("store")
+				H.notify("Pedido de guardar fruta enviado.", H.accent)
+			end },
+			{ type = "button", id = "dropFruit", label = "Dropar fruta", onClick = function()
+				H.fire("drop")
+				H.notify("Pedido de drop enviado.", H.accent)
+			end },
+		}},
+	},
+}
+
+H.tabs.chest = {
+	name = "Chest",
+	icon = "▣",
+	sections = {
+		{ title = "Chest", icon = "▣", rows = {
+			{ type = "toggle", id = "autoChest", label = "Auto Open", desc = "Abre todos os baus proximos." },
+			{ type = "toggle", id = "autoSellChest", label = "Auto Sell" },
+			{ type = "toggle", id = "autoHaggle", label = "Auto Pechinchar" },
+			{ type = "status", id = "chestStatus", label = "Status" },
+			{ type = "dropdown", id = "chestRarity", label = "Raridades", options = H.rarityList, default = "Rare" },
+			{ type = "dropdown", id = "chestBoss", label = "Chefe", options = function()
+				local out = { "--" }
+				for _, name in ipairs(H.bossList) do
+					table.insert(out, name)
+				end
+				return out
+			end, default = "--" },
+			{ type = "dropdown", id = "chestDifficulty", label = "Dificuldade", options = H.difficultyList, default = "Automatica" },
+		}},
+	},
+}
+
+H.tabs.pesca = {
+	name = "Pesca",
+	icon = "⌁",
+	sections = {
+		{ title = "Pesca", icon = "⌁", rows = {
+			{ type = "toggle", id = "autoPesca", label = "Auto Pesca", desc = "Pesca sozinho na regiao escolhida." },
+			{ type = "dropdown", id = "fishRegion", label = "Região", options = H.islandList, default = "Harbor Island" },
+			{ type = "button", id = "saveFishPoint", label = "Salvar Ponto de Pesca", desc = "Salva a posição atual para voltar depois.", onClick = function()
+				local _, root = H.getChar()
+				if root then
+					H.values.fishPoint = tostring(root.Position.X) .. "," .. tostring(root.Position.Y) .. "," .. tostring(root.Position.Z)
+					H.notify("Ponto de pesca salvo.", H.colors.green)
+				else
+					H.notify("Personagem não encontrado.", H.colors.red)
+				end
+			end },
+			{ type = "toggle", id = "autoMinigame", label = "Minigames Automáticos" },
+			{ type = "toggle", id = "requipRod", label = "Requipar Arma", default = true },
+		}},
+		{ title = "Segurança", icon = "⛨", rows = {
+			{ type = "toggle", id = "pauseNearPlayers", label = "Pausar Perto de Jogadores", default = true },
+			{ type = "text", id = "fishSafeDistance", label = "Distância segura", default = "40", numeric = true },
+			{ type = "status", id = "fishStatus", label = "Status" },
+		}},
+		{ title = "Avisos de Captura", icon = "◉", rows = {
+			{ type = "toggle", id = "notifyCatch", label = "Avisar Capturas", default = true },
+			{ type = "dropdown", id = "catchRarity", label = "Raridades", options = H.rarityList, default = "Epic" },
+		}},
+	},
+}
+
+H.tabs.weapons = {
+	name = "Weapons",
+	icon = "⚒",
+	sections = {
+		{ title = "Sword", icon = "⚒", rows = {
+			{ type = "dropdown", id = "swordChoice", label = "Espada", options = function()
+				local out = { "--" }
+				for _, name in ipairs(H.weaponList) do
+					table.insert(out, name)
+				end
+				return out
+			end, default = "--" },
+			{ type = "toggle", id = "autoSword", label = "Auto Sword", desc = "Equipa e usa a espada escolhida." },
+			{ type = "status", id = "swordStatus", label = "Status" },
+		}},
+		{ title = "Auto Mastery", icon = "✦", rows = {
+			{ type = "dropdown", id = "masteryWeapon", label = "Armas", options = function()
+				local out = { "--" }
+				for _, name in ipairs(H.weaponList) do
+					table.insert(out, name)
+				end
+				return out
+			end, default = "--" },
+			{ type = "button", id = "refreshMastery", label = "Atualizar", desc = "Recarrega as armas do inventario.", onClick = function()
+				H.notify("Armas atualizadas.", H.accent)
+			end },
+			{ type = "text", id = "masteryGoal", label = "Meta", default = "300", numeric = true },
+			{ type = "toggle", id = "autoMastery", label = "Auto Mastery" },
+			{ type = "status", id = "masteryStatus", label = "Status" },
+		}},
+	},
+}
+
+H.tabs.craft = {
+	name = "Craft e Upgrade",
+	icon = "⚙",
+	sections = {
+		{ title = "Craft individual", icon = "⚙", rows = {
+			{ type = "dropdown", id = "craftType", label = "Tipo", options = { "Set", "Arma", "Acessorio", "Material" }, default = "Set" },
+			{ type = "dropdown", id = "craftItem", label = "Item", options = { "--", "Viking Set", "Haunted Set", "Frozen Set", "Shadow Blade", "Azure Glaive" }, default = "--" },
+			{ type = "text", id = "craftQty", label = "Quantidade", default = "1", numeric = true },
+			{ type = "button", id = "addCraft", label = "Adicionar à fila", onClick = function()
+				local item = H.values.craftItem or "--"
+				local qty = tonumber(H.values.craftQty) or 1
+				if item == "--" then
+					H.notify("Escolha um item primeiro.", H.colors.red)
+					return
+				end
+				table.insert(H.craftQueue, { item = item, qty = qty })
+				H.setStatus("craftStatus", "Fila: " .. tostring(#H.craftQueue) .. " item(ns)")
+				H.notify("Adicionado a fila: " .. item .. " x" .. tostring(qty), H.colors.green)
+			end },
+			{ type = "status", id = "craftStatus", label = "Fila de craft" },
+			{ type = "toggle", id = "autoCraft", label = "Auto Craft" },
+			{ type = "status", id = "autoCraftStatus", label = "Status" },
+		}},
+		{ title = "Set", icon = "▣", rows = {
+			{ type = "dropdown", id = "setDifficulty", label = "Dificuldade do chefe", options = H.difficultyList, default = "Automatica" },
+			{ type = "dropdown", id = "setChoice", label = "Set", options = { "--", "Viking Set", "Haunted Set", "Frozen Set" }, default = "--" },
+			{ type = "status", id = "setBônus", label = "Bônus 3/6 peças" },
+		}},
+		{ title = "Upgrade", icon = "✦", rows = {
+			{ type = "toggle", id = "autoUpgrade", label = "Auto Upgrade" },
+			{ type = "dropdown", id = "upgradePriority", label = "Prioridade", options = { "Arma", "Armadura", "Acessorio", "Tudo" }, default = "Arma" },
+			{ type = "status", id = "upgradeStatus", label = "Status" },
+		}},
+	},
+}
+
+H.tabs.teleport = {
+	name = "Teleport",
+	icon = "✈",
+	sections = {
+		{ title = "Islands", icon = "✈", rows = {
+			{ type = "status", id = "tpStatus", label = "Status" },
+			{ type = "dropdown", id = "islandChoice", label = "Ilha", options = H.islandList, default = "Harbor Island" },
+			{ type = "button", id = "tpIsland", label = "Teleportar pra ilha", onClick = function()
+				H.teleportIsland(H.values.islandChoice)
+			end },
+			{ type = "button", id = "stopTp", label = "Parar teleporte", onClick = function()
+				H.autoTeleport = false
+				H.setStatus("tpStatus", "Parado")
+				H.notify("Teleporte parado.", H.colors.red)
+			end },
+		}},
+		{ title = "NPC", icon = "♟", rows = {
+			{ type = "dropdown", id = "npcChoice", label = "NPC", options = { "Quest NPC", "Boss Board", "Blacksmith", "Merchant", "Fruit Dealer", "Fish Merchant" }, default = "Quest NPC" },
+			{ type = "button", id = "tpNpc", label = "Teleportar pro NPC", onClick = function()
+				H.teleportNpc(H.values.npcChoice)
+			end },
+		}},
+		{ title = "Players", icon = "◎", rows = {
+			{ type = "dropdown", id = "tpPlayerChoice", label = "Player", options = function()
+				local out = { "--" }
+				for _, p in ipairs(H.Players:GetPlayers()) do
+					if p ~= H.player then
+						table.insert(out, p.Name)
+					end
+				end
+				return out
+			end, default = "--" },
+			{ type = "button", id = "tpPlayer", label = "Teleportar pro player", onClick = function()
+				H.teleportPlayer(H.values.tpPlayerChoice)
+			end },
+		}},
+	},
+}
+
+H.tabs.market = {
+	name = "Market",
+	icon = "⛁",
+	sections = {
+		{ title = "Auto Market", icon = "⛁", rows = {
+			{ type = "dropdown", id = "marketItem", label = "Itens", options = { "--", "Fruit", "Material", "Weapon", "Accessory", "Set" }, default = "--" },
+			{ type = "text", id = "marketMin", label = "Preço mínimo", default = "0", numeric = true },
+			{ type = "text", id = "marketMax", label = "Preço máximo", default = "1000000", numeric = true },
+			{ type = "text", id = "marketKeepGold", label = "Manter ouro", default = "0", numeric = true },
+			{ type = "toggle", id = "autoMarket", label = "Auto Market" },
+			{ type = "status", id = "marketStatus", label = "Status" },
+		}},
+		{ title = "Compra manual", icon = "▣", rows = {
+			{ type = "text", id = "buyItem", label = "Item", placeholder = "Nome do item" },
+			{ type = "text", id = "buyPrice", label = "Preço", default = "0", numeric = true },
+			{ type = "button", id = "buyNow", label = "Comprar", onClick = function()
+				local item = H.values.buyItem or ""
+				if item == "" then
+					H.notify("Digite o nome do item.", H.colors.red)
+					return
+				end
+				H.fire("buy", item, tonumber(H.values.buyPrice) or 0)
+				H.notify("Compra enviada: " .. item, H.accent)
+			end },
+		}},
+	},
+}
+
+H.tabs.autoSell = {
+	name = "Auto Sell",
+	icon = "⌫",
+	sections = {
+		{ title = "Geral", icon = "⚙", rows = {
+			{ type = "toggle", id = "autoSell", label = "Auto Sell", desc = "Chave geral: desligado não vende nada." },
+			{ type = "dropdown", id = "sellBlacklist", label = "Blacklist (não vender)", options = { "--", "Frutas", "Materiais", "Armas", "Acessórios", "Duplicados" }, default = "--" },
+			{ type = "status", id = "sellStatus", label = "Status" },
+		}},
+		{ title = "Raridades", icon = "❖", rows = {
+			{ type = "dropdown", id = "sellRarities", label = "Raridades", options = H.rarityList, default = "Common" },
+		}},
+		{ title = "Outros", icon = "▣", rows = {
+			{ type = "toggle", id = "sellLearned", label = "Auto Sell Receitas aprendidas" },
+			{ type = "toggle", id = "sellDuplicates", label = "Auto Sell Duplicados", desc = "Vender automáticamente itens duplicados para não lotar o inventario." },
+		}},
+		{ title = "Auto Craft", icon = "⚒", rows = {
+			{ type = "toggle", id = "keepCraftItems", label = "Não vender o que o Auto Craft usa", default = true },
+		}},
+	},
+}
+
+H.tabs.misc = {
+	name = "Misc",
+	icon = "▦",
+	sections = {
+		{ title = "Equipamentos", icon = "⚒", rows = {
+			{ type = "toggle", id = "autoEquipBest", label = "Auto Equip Best", desc = "Equipa a melhor arma e acessorios do inventario." },
+			{ type = "status", id = "equipStatus", label = "Status" },
+		}},
+		{ title = "Inventário Cheio", icon = "▣", rows = {
+			{ type = "toggle", id = "bankWhenFull", label = "Guardar no banco quando encher" },
+			{ type = "dropdown", id = "bankWhat", label = "Guardar", options = { "Acessórios", "Armas", "Frutas", "Materiais", "Tudo" }, default = "Acessórios" },
+			{ type = "text", id = "bankFreeSlots", label = "Espaços livres pra guardar", default = "3", numeric = true },
+			{ type = "text", id = "bankMaxPerItem", label = "Máximo por item", default = "10", numeric = true },
+			{ type = "status", id = "bankStatus", label = "Status" },
+		}},
+	},
+}
+
+H.tabs.player = {
+	name = "Player",
+	icon = "♟",
+	sections = {
+		{ title = "Jogador", icon = "♟", rows = {
+			{ type = "status", id = "pName", label = "Nome" },
+			{ type = "status", id = "pLevel", label = "Nível" },
+			{ type = "status", id = "pHealth", label = "Vida" },
+			{ type = "status", id = "pMoney", label = "Dinheiro" },
+			{ type = "status", id = "pFruit", label = "Fruta" },
+		}},
+		{ title = "Ações", icon = "✈", rows = {
+			{ type = "dropdown", id = "playerTarget", label = "Player", options = function()
+				local out = { "--" }
+				for _, p in ipairs(H.Players:GetPlayers()) do
+					if p ~= H.player then
+						table.insert(out, p.Name)
+					end
+				end
+				return out
+			end, default = "--" },
+			{ type = "button", id = "goPlayer", label = "Teleportar até o player", onClick = function()
+				H.teleportPlayer(H.values.playerTarget)
+			end },
+			{ type = "toggle", id = "followPlayer", label = "Seguir player" },
+			{ type = "toggle", id = "spectatePlayer", label = "Spectar player" },
+			{ type = "button", id = "copyPlayerName", label = "Copiar nome", onClick = function()
+				local name = H.values.playerTarget or "--"
+				if name == "--" then
+					name = H.player.Name
+				end
+				H.copy(name)
+			end },
+		}},
+	},
+}
+
+H.tabs.esp = {
+	name = "ESP",
+	icon = "◉",
+	sections = {
+		{ title = "ESP", icon = "◉", rows = {
+			{ type = "toggle", id = "espPlayers", label = "Players" },
+			{ type = "toggle", id = "espFruits", label = "Frutas" },
+			{ type = "toggle", id = "espChests", label = "Baús" },
+			{ type = "toggle", id = "espBosses", label = "Chefes" },
+			{ type = "toggle", id = "espSeaBeasts", label = "Sea Beasts" },
+			{ type = "toggle", id = "espNpcs", label = "NPCs" },
+			{ type = "status", id = "espStatus", label = "Status" },
+		}},
+		{ title = "Visual", icon = "✦", rows = {
+			{ type = "text", id = "espDistance", label = "Distância", default = "500", numeric = true },
+			{ type = "toggle", id = "espNames", label = "Nomes", default = true },
+			{ type = "toggle", id = "espHealth", label = "Vida", default = true },
+			{ type = "toggle", id = "espTracer", label = "Tracer" },
+			{ type = "toggle", id = "espBox", label = "Caixa", default = true },
+			{ type = "dropdown", id = "espColor", label = "Cor", options = { "Roxo", "Vermelho", "Verde", "Azul", "Amarelo" }, default = "Roxo" },
+		}},
+	},
+}
+
+H.tabs.ranked = {
+	name = "Ranked",
+	icon = "♜",
+	sections = {
+		{ title = "Ranked", icon = "♜", rows = {
+			{ type = "toggle", id = "autoRanked", label = "Auto Ranked", desc = "Entra na fila e joga sozinho." },
+			{ type = "toggle", id = "autoQueue", label = "Auto Queue" },
+			{ type = "toggle", id = "autoReadyRanked", label = "Auto Ready" },
+			{ type = "toggle", id = "leaveOnLose", label = "Sair ao perder" },
+			{ type = "dropdown", id = "rankedMode", label = "Modo", options = { "1v1", "2v2", "3v3" }, default = "1v1" },
+			{ type = "status", id = "rankedStatus", label = "Status" },
+		}},
+		{ title = "Estatísticas", icon = "≡", rows = {
+			{ type = "status", id = "rankedWins", label = "Vitórias" },
+			{ type = "status", id = "rankedLosses", label = "Derrotas" },
+			{ type = "status", id = "rankedRank", label = "Rank" },
+		}},
+	},
+}
+
+H.tabs.priorities = {
+	name = "Prioridades",
+	icon = "≡",
+	sections = {
+		{ title = "Prioridades", icon = "≡", rows = {
+			{ type = "toggle", id = "prioBoss", label = "Boss primeiro" },
+			{ type = "toggle", id = "prioFruit", label = "Fruta primeiro" },
+			{ type = "toggle", id = "prioChest", label = "Chest primeiro" },
+			{ type = "toggle", id = "prioSeaBeast", label = "Sea Beast primeiro" },
+			{ type = "toggle", id = "prioQuest", label = "Quest primeiro", default = true },
+		}},
+		{ title = "Pesos", icon = "⚙", rows = {
+			{ type = "dropdown", id = "mobPriority", label = "Prioridade de mobs", options = { "Mais proximo", "Menor vida", "Maior nível" }, default = "Mais proximo" },
+			{ type = "dropdown", id = "weaponPriority", label = "Prioridade de armas", options = { "Maior dano", "Mais rapida", "Maior raridade" }, default = "Maior dano" },
+			{ type = "text", id = "priorityRange", label = "Distância máxima", default = "120", numeric = true },
+		}},
+	},
+}
+
+H.tabs.config = {
+	name = "Config",
+	icon = "⚙",
+	sections = {
+		{ title = "Configurações", icon = "⚙", rows = {
+			{ type = "toggle", id = "autoSave", label = "Auto Save", desc = "Salva tudo quando você muda uma opcao.", default = true },
+			{ type = "button", id = "saveConfig", label = "Salvar config", onClick = function()
+				H.saveConfig()
+				H.notify(H.t("saved"), H.colors.green)
+			end },
+			{ type = "button", id = "loadConfig", label = "Carregar config", onClick = function()
+				local ok = H.loadConfig()
+				H.applyTheme()
+				H.renderTab(H.currentTab)
+				H.notify(ok and H.t("loaded") or "Nenhuma config encontrada.", ok and H.colors.green or H.colors.red)
+			end },
+			{ type = "button", id = "resetConfig", label = "Resetar config", onClick = function()
+				H.resetConfig()
+				H.renderTab(H.currentTab)
+			end },
+		}},
+		{ title = "Interface", icon = "▣", rows = {
+			{ type = "text", id = "uiScale", label = "Escala da UI", default = "1", numeric = true },
+			{ type = "toggle", id = "hideHud", label = "Esconder HUD" },
+			{ type = "text", id = "menuKey", label = "Tecla do menu", default = "K" },
+			{ type = "toggle", id = "pauseOnOpen", label = "Pausar ao abrir", default = true },
+		}},
+	},
+}
+
+H.tabs.theme = {
+	name = "Theme",
+	icon = "◐",
+	sections = {
+		{ title = "Tema", icon = "◐", rows = {
+			{ type = "colors", id = "themeColors", label = "Cor de destaque" },
+			{ type = "text", id = "themeTransparency", label = "Transparência", default = "0", numeric = true },
+			{ type = "toggle", id = "darkBg", label = "Fundo escuro", default = true },
+			{ type = "status", id = "themeStatus", label = "Tema atual" },
+		}},
+		{ title = "Efeitos", icon = "✦", rows = {
+			{ type = "toggle", id = "glow", label = "Brilho no logo", default = true },
+			{ type = "toggle", id = "animations", label = "Animações", default = true },
+		}},
+	},
+}
+
+H.tabs.discord = {
+	name = "Discord",
+	icon = "✉",
+	sections = {
+		{ title = "Comunidade", icon = "✉", rows = {
+			{ type = "label", label = "discord.gg/lnhub", desc = "Suporte, atualizacoes, scripts e avisos." },
+			{ type = "button", id = "copyDiscord", label = "Copiar link do Discord", onClick = function()
+				H.copy("discord.gg/lnhub")
+			end },
+			{ type = "button", id = "openDiscord", label = "Abrir Discord", onClick = function()
+				H.copy("discord.gg/lnhub")
+				H.notify("Link copiado. Cole no navegador ou no app.", H.accent)
+			end },
+		}},
+		{ title = "Suporte", icon = "ⓘ", rows = {
+			{ type = "status", id = "discordVersion", label = "Versão" },
+			{ type = "status", id = "discordDev", label = "Desenvolvedor" },
+			{ type = "status", id = "discordBuild", label = "Build" },
+		}},
+	},
+}
+
+H.tabs.languages = {
+	name = "Idiomas",
+	icon = "⌘",
+	sections = {
+		{ title = "Idiomas", icon = "⌘", rows = {
+			{ type = "button", id = "langPt", label = "Português", desc = "Idioma atual: Português", onClick = function()
+				H.setLanguage("pt")
+			end },
+			{ type = "button", id = "langEn", label = "English", desc = "Change the interface language.", onClick = function()
+				H.setLanguage("en")
+			end },
+			{ type = "button", id = "langEs", label = "Español", desc = "Cambiar el idioma de la interfaz.", onClick = function()
+				H.setLanguage("es")
+			end },
+		}},
+		{ title = "Aviso", icon = "ⓘ", rows = {
+			{ type = "label", label = "Algumas opções continuam em portugues", desc = "Os nomes das funções do jogo são mantidos no idioma original para evitar erros." },
+		}},
+	},
+}
+
+H.tabOrder = {
+	"changelog", "infos", "kaitun", "autoFarm", "combate", "pvp", "seaEvents", "boss",
+	"fruit", "chest", "pesca", "weapons", "craft", "teleport", "market", "autoSell",
+	"misc", "player", "esp", "ranked", "priorities", "config", "theme", "discord", "languages",
+}
+
+-- defaults + limpeza de builds antigos
+for _, tabId in ipairs(H.tabOrder) do
+	local tab = H.tabs[tabId]
+	for _, sec in ipairs(tab.sections) do
+		for _, row in ipairs(sec.rows) do
+			if row.type == "toggle" then
+				H.flags[row.id] = row.default and true or false
+			elseif row.type == "dropdown" or row.type == "text" then
+				H.values[row.id] = row.default or ""
 			end
 		end
-		UI.cols[ci].CanvasSize = UDim2.new(0,0,0,math.max(100,y+20))
 	end
 end
 
-function UI.section(parent, sec, y)
-	local f = mk("Frame", parent, {Size=UDim2.new(1,-8,0,100), Position=UDim2.new(0,4,0,y), BackgroundColor3=C.section, BorderSizePixel=0, ZIndex=1})
-	corner(f, 12)
-	local head = mk("TextButton", f, {Size=UDim2.new(1,0,0,44), BackgroundTransparency=1, Text="  "..(sec.icon or "").."   "..sec.title.."      ⌃", TextSize=20, Font=Enum.Font.GothamBold, TextColor3=C.text, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=2})
-	local rowsFrame = mk("Frame", f, {Size=UDim2.new(1,-16,0,100), Position=UDim2.new(0,8,0,48), BackgroundTransparency=1, ZIndex=2})
-	local collapsed = false
-	head.MouseButton1Click:Connect(function()
-		collapsed = not collapsed
-		rowsFrame.Visible = not collapsed
-		f.Size = UDim2.new(1,-8,0,collapsed and 44 or (48+UI.rowHeight(sec.rows)))
-		head.Text = "  "..(sec.icon or "").."   "..sec.title..(collapsed and "      ⌄" or "      ⌃")
-	end)
-	local ry = 0
-	for _,r in ipairs(sec.rows) do
-		local h = UI.row(rowsFrame, r, ry)
-		ry = ry + h
-	end
-	rowsFrame.Size = UDim2.new(1,-16,0,ry)
-	f.Size = UDim2.new(1,-8,0,48+ry)
-	return 48+ry
-end
+H.statusText.discordVersion = "V1.22"
+H.statusText.discordDev = "Ln Hub"
+H.statusText.discordBuild = H.build
+H.statusText.themeStatus = "Roxo"
+H.statusText.infoExecutor = H.executorName()
+H.statusText.infoUptime = "00:00"
 
-function UI.rowHeight(rows)
-	local h = 0
-	for _,r in ipairs(rows) do
-		if r.type == "status" then h = h + (r.h or 96)
-		elseif r.type == "toggle" then h = h + 54
-		elseif r.type == "slider" then h = h + 60
-		elseif r.type == "dropdown" then h = h + 54
-		elseif r.type == "button" then h = h + 54
-		elseif r.type == "color" then h = h + 44
-		elseif r.type == "text" then h = h + 54
+pcall(function()
+	local pg = H.player.PlayerGui or H.player:WaitForChild("PlayerGui")
+	for _, name in ipairs({ "LnHubVox", "LnHubVox22", "LnHubMobile", "LnHub" }) do
+		local old = pg:FindFirstChild(name)
+		if old then
+			old:Destroy()
 		end
-		h = h + 2
+	end
+end)
+
+local pg = H.player.PlayerGui or H.player:WaitForChild("PlayerGui")
+H.gui = H.new("ScreenGui", {
+	Name = "LnHubVox22",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 999,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, pg)
+
+function H.dot(parent, x, color, callback)
+	local dot = H.new("TextButton", {
+		Position = UDim2.new(0, x, 0, 28),
+		Size = UDim2.new(0, 12, 0, 12),
+		BackgroundColor3 = color,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 3,
+	}, parent)
+	H.corner(dot, 6)
+	if callback then
+		dot.MouseButton1Click:Connect(callback)
+	end
+	return dot
+end
+
+function H.buildWindow()
+	H.window = H.new("Frame", {
+		Name = "Window",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Size = UDim2.new(0, 900, 0, 720),
+		BackgroundColor3 = H.colors.bg,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Visible = true,
+		ZIndex = 10,
+	}, H.gui)
+	H.corner(H.window, 16)
+	H.windowStroke = H.stroke(H.window, H.accent, 1.5, 0.1)
+	H.windowScale = H.new("UIScale", { Scale = 1 }, H.window)
+
+	local header = H.new("Frame", {
+		Name = "Header",
+		Size = UDim2.new(1, 0, 0, 72),
+		BackgroundColor3 = Color3.fromRGB(11, 11, 16),
+		BorderSizePixel = 0,
+		ZIndex = 2,
+	}, H.window)
+	local headerLine = H.new("Frame", {
+		Position = UDim2.new(0, 0, 1, -1),
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = H.colors.line,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	}, header)
+
+	H.dot(header, 20, Color3.fromRGB(255, 95, 87), function()
+		H.closeMenu()
+	end)
+	H.dot(header, 42, Color3.fromRGB(254, 188, 46), function()
+		H.notify("Ln HUB V1.22", H.accent)
+	end)
+	H.dot(header, 64, Color3.fromRGB(40, 200, 64), function()
+		H.notify("Tudo pronto. Bora farmar!", H.colors.green)
+	end)
+
+	local logo = H.new("Frame", {
+		Position = UDim2.new(0, 98, 0, 10),
+		Size = UDim2.new(0, 52, 0, 52),
+		BackgroundColor3 = Color3.fromRGB(26, 16, 38),
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	}, header)
+	H.corner(logo, 13)
+	H.logoStroke = H.stroke(logo, H.accent, 1.6, 0.1)
+	H.trackStatic(H.logoStroke, "Color")
+	local logoText = H.new("TextLabel", {
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundTransparency = 1,
+		Text = "L",
+		TextColor3 = H.accent,
+		TextSize = 36,
+		Font = Enum.Font.GothamBlack,
+		ZIndex = 4,
+	}, logo)
+	local grad = H.new("UIGradient", { Rotation = 90 }, logoText)
+	pcall(function()
+		grad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), H.accent)
+	end)
+	H.trackStatic(logoText, "TextColor3")
+
+	H.new("TextLabel", {
+		Position = UDim2.new(0, 160, 0, 14),
+		Size = UDim2.new(0, 180, 0, 22),
+		BackgroundTransparency = 1,
+		Text = "Ln HUB",
+		TextColor3 = H.colors.text,
+		TextSize = 20,
+		Font = Enum.Font.GothamBold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 3,
+	}, header)
+	H.new("TextLabel", {
+		Position = UDim2.new(0, 161, 0, 36),
+		Size = UDim2.new(0, 150, 0, 16),
+		BackgroundTransparency = 1,
+		Text = "Vox Seas",
+		TextColor3 = H.colors.muted,
+		TextSize = 12,
+		Font = Enum.Font.Gotham,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 3,
+	}, header)
+
+	H.badge = H.new("Frame", {
+		Position = UDim2.new(0, 310, 0, 20),
+		Size = UDim2.new(0, 70, 0, 28),
+		BackgroundColor3 = H.accent,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	}, header)
+	H.corner(H.badge, 14)
+	H.trackStatic(H.badge, "BackgroundColor3")
+	H.new("TextLabel", {
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundTransparency = 1,
+		Text = "V1.22",
+		TextColor3 = Color3.fromRGB(255, 255, 255),
+		TextSize = 12,
+		Font = Enum.Font.GothamBold,
+		ZIndex = 4,
+	}, H.badge)
+
+	H.sidebar = H.new("Frame", {
+		Name = "Sidebar",
+		Position = UDim2.new(0, 0, 0, 72),
+		Size = UDim2.new(0, 220, 1, -72),
+		BackgroundColor3 = Color3.fromRGB(10, 10, 15),
+		BorderSizePixel = 0,
+		ZIndex = 2,
+	}, H.window)
+	H.new("Frame", {
+		Position = UDim2.new(1, -1, 0, 0),
+		Size = UDim2.new(0, 1, 1, 0),
+		BackgroundColor3 = H.colors.line,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	}, H.sidebar)
+
+	local searchFrame = H.new("Frame", {
+		Position = UDim2.new(0, 12, 0, 12),
+		Size = UDim2.new(0, 196, 0, 40),
+		BackgroundColor3 = Color3.fromRGB(23, 23, 29),
+		BorderSizePixel = 0,
+		ZIndex = 3,
+	}, H.sidebar)
+	H.corner(searchFrame, 11)
+	H.stroke(searchFrame, H.colors.line, 1, 0.3)
+	local searchIcon = H.new("TextLabel", {
+		Position = UDim2.new(0, 10, 0, 8),
+		Size = UDim2.new(0, 22, 0, 24),
+		BackgroundTransparency = 1,
+		Text = "⌕",
+		TextColor3 = H.accent,
+		TextSize = 22,
+		Font = Enum.Font.Gotham,
+		ZIndex = 4,
+	}, searchFrame)
+	H.trackStatic(searchIcon, "TextColor3")
+	H.searchBox = H.new("TextBox", {
+		Position = UDim2.new(0, 36, 0, 0),
+		Size = UDim2.new(1, -44, 1, 0),
+		BackgroundTransparency = 1,
+		Text = "",
+		PlaceholderText = H.t("search"),
+		PlaceholderColor3 = Color3.fromRGB(110, 106, 122),
+		TextColor3 = H.colors.text,
+		TextSize = 14,
+		Font = Enum.Font.Gotham,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ClearTextOnFocus = false,
+		ZIndex = 4,
+	}, searchFrame)
+	pcall(function()
+		H.searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+			H.filterSidebar(H.searchBox.Text)
+		end)
+	end)
+
+	H.sidebarList = H.new("ScrollingFrame", {
+		Name = "Tabs",
+		Position = UDim2.new(0, 8, 0, 64),
+		Size = UDim2.new(0, 204, 1, -72),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 2,
+		ScrollBarImageColor3 = H.accent,
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		ZIndex = 2,
+	}, H.sidebar)
+
+	H.content = H.new("ScrollingFrame", {
+		Name = "Content",
+		Position = UDim2.new(0, 234, 0, 84),
+		Size = UDim2.new(1, -248, 1, -96),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 3,
+		ScrollBarImageColor3 = H.accent,
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		ZIndex = 2,
+	}, H.window)
+
+	H.buildSidebar()
+	H.renderTab("autoFarm")
+end
+
+function H.buildHUD()
+	H.botLabel = H.new("TextLabel", {
+		Name = "BotStatus",
+		Position = UDim2.new(0, 16, 0, 54),
+		Size = UDim2.new(0, 220, 0, 22),
+		BackgroundTransparency = 1,
+		Text = H.t("paused"),
+		TextColor3 = H.colors.red,
+		TextSize = 16,
+		Font = Enum.Font.GothamBold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 5,
+	}, H.gui)
+
+	H.statusPill = H.new("Frame", {
+		Name = "StatusPill",
+		Position = UDim2.new(0, 16, 0, 80),
+		Size = UDim2.new(0, 232, 0, 28),
+		BackgroundColor3 = Color3.fromRGB(18, 14, 27),
+		BorderSizePixel = 0,
+		ZIndex = 5,
+	}, H.gui)
+	H.corner(H.statusPill, 14)
+	H.statusPillStroke = H.stroke(H.statusPill, H.accent, 1, 0.25)
+	H.trackStatic(H.statusPillStroke, "Color")
+	H.pillText = H.new("TextLabel", {
+		Size = UDim2.new(1, -16, 1, 0),
+		Position = UDim2.new(0, 8, 0, 0),
+		BackgroundTransparency = 1,
+		Text = "Ln HUB | 68 FPS | 12 ms",
+		TextColor3 = H.colors.text,
+		TextSize = 12,
+		Font = Enum.Font.GothamMedium,
+		ZIndex = 6,
+	}, H.statusPill)
+
+	H.continueBtn = H.new("TextButton", {
+		Name = "Continue",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, -78),
+		Size = UDim2.new(0, 220, 0, 54),
+		BackgroundColor3 = H.accent,
+		BorderSizePixel = 0,
+		Text = "▶  " .. H.t("cont"),
+		TextColor3 = Color3.fromRGB(255, 255, 255),
+		TextSize = 18,
+		Font = Enum.Font.GothamBold,
+		AutoButtonColor = false,
+		Visible = true,
+		ZIndex = 5,
+	}, H.gui)
+	H.corner(H.continueBtn, 27)
+	H.stroke(H.continueBtn, Color3.fromRGB(255, 255, 255), 1, 0.7)
+	H.trackStatic(H.continueBtn, "BackgroundColor3")
+	H.continueBtn.MouseButton1Click:Connect(function()
+		H.resume()
+	end)
+
+	H.skull = H.new("TextButton", {
+		Name = "Skull",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -18, 1, -18),
+		Size = UDim2.new(0, 62, 0, 62),
+		BackgroundColor3 = Color3.fromRGB(18, 14, 27),
+		BorderSizePixel = 0,
+		Text = "☠",
+		TextColor3 = H.accent,
+		TextSize = 30,
+		Font = Enum.Font.GothamBold,
+		AutoButtonColor = false,
+		ZIndex = 6,
+	}, H.gui)
+	H.corner(H.skull, 31)
+	H.skullStroke = H.stroke(H.skull, H.accent, 1.4, 0.1)
+	H.trackStatic(H.skull, "TextColor3")
+	H.trackStatic(H.skullStroke, "Color")
+	H.skull.MouseButton1Click:Connect(function()
+		H.toggleMenu()
+	end)
+
+	H.toast = H.new("Frame", {
+		Name = "Toast",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 14),
+		Size = UDim2.new(0, 380, 0, 36),
+		BackgroundColor3 = Color3.fromRGB(18, 14, 27),
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 200,
+	}, H.gui)
+	H.corner(H.toast, 10)
+	H.stroke(H.toast, H.accent, 1, 0.2)
+	H.toastText = H.new("TextLabel", {
+		Size = UDim2.new(1, -20, 1, 0),
+		Position = UDim2.new(0, 10, 0, 0),
+		BackgroundTransparency = 1,
+		Text = "",
+		TextColor3 = H.colors.text,
+		TextSize = 13,
+		Font = Enum.Font.GothamMedium,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 201,
+	}, H.toast)
+end
+
+function H.updateScale()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	local mult = tonumber(H.values.uiScale) or 1
+	if mult < 0.5 then
+		mult = 0.5
+	elseif mult > 1.6 then
+		mult = 1.6
+	end
+	local s = math.min((vp.X - 18) / 900, (vp.Y - 18) / 720, 1.4)
+	s = math.max(s, 0.4) * mult
+	if H.windowScale then
+		H.windowScale.Scale = s
+	end
+end
+
+function H.updateHud()
+	if not H.botLabel then
+		return
+	end
+	H.botLabel.Text = H.running and H.t("running") or H.t("paused")
+	H.botLabel.TextColor3 = H.running and H.colors.green or H.colors.red
+	if H.continueBtn then
+		H.continueBtn.Visible = not H.running
+		H.continueBtn.Text = "▶  " .. H.t("cont")
+	end
+	if H.statusPill then
+		H.statusPill.Visible = not H.flags.hideHud
+	end
+	if H.botLabel then
+		H.botLabel.Visible = not H.flags.hideHud
+	end
+	if H.continueBtn and H.flags.hideHud then
+		H.continueBtn.Visible = false
+	end
+end
+
+function H.showMenu(open)
+	H.menuOpen = open and true or false
+	if H.window then
+		H.window.Visible = H.menuOpen
+	end
+end
+
+function H.pause()
+	H.running = false
+	H.showMenu(true)
+	H.updateHud()
+end
+
+function H.resume()
+	H.running = true
+	H.showMenu(false)
+	H.updateHud()
+	H.notify("Bot ligado. Bom farm!", H.colors.green)
+end
+
+function H.closeMenu()
+	H.running = false
+	H.showMenu(false)
+	H.updateHud()
+end
+
+function H.toggleMenu()
+	if H.window and H.window.Visible then
+		H.closeMenu()
+	else
+		if H.flags.pauseOnOpen then
+			H.pause()
+		else
+			H.showMenu(true)
+			H.updateHud()
+		end
+	end
+end
+
+function H.updateStatusLinks()
+	for _, link in ipairs(H.statusLinks) do
+		pcall(function()
+			link.label.Text = H.getStatus(link.id)
+		end)
+	end
+end
+
+function H.rowHeight(row)
+	if row.type == "label" then
+		local lines = 1 + math.floor(#(row.desc or "") / 44)
+		return 26 + lines * 16 + 8
+	elseif row.type == "colors" then
+		return 84
+	elseif row.type == "toggle" then
+		local lines = row.desc and (1 + math.floor(#row.desc / 34)) or 1
+		return 24 + lines * 16 + (row.desc and 14 or 6)
+	elseif row.type == "button" then
+		return row.desc and 60 or 50
+	elseif row.type == "status" then
+		return 62
+	else
+		return 58
+	end
+end
+
+function H.sectionHeight(section, key)
+	if H.collapsed[key] then
+		return 44
+	end
+	local h = 44 + 4
+	for _, row in ipairs(section.rows) do
+		h = h + H.rowHeight(row)
 	end
 	return h
 end
 
-function UI.row(parent, r, y)
-	local key = r.key
-	if r.type == "status" then
-		local f = mk("Frame", parent, {Size=UDim2.new(1,0,0,r.h or 96), Position=UDim2.new(0,0,0,y), BackgroundColor3=Color3.fromRGB(38,38,44), BorderSizePixel=0, ZIndex=2})
-		corner(f,10)
-		local t = mk("TextLabel", f, {Size=UDim2.new(1,-20,1,-12), Position=UDim2.new(0,10,0,6), BackgroundTransparency=1, Text=r.text or "", TextSize=17, Font=Enum.Font.Gotham, TextColor3=C.muted, TextWrapped=true, TextXAlignment=Enum.TextXAlignment.Left, TextYAlignment=Enum.TextYAlignment.Top, ZIndex=3})
-		if key then V.bindStatus(key, t) end
-		return r.h or 96
+function H.filterSidebar(text)
+	local q = string.lower(tostring(text or ""))
+	if not H.sidebarButtons then
+		return
 	end
-	if r.type == "toggle" then
-		local f = mk("Frame", parent, {Size=UDim2.new(1,0,0,52), BackgroundColor3=Color3.fromRGB(38,38,44), Position=UDim2.new(0,0,0,y), BorderSizePixel=0, ZIndex=2})
-		corner(f,9)
-		local lab = mk("TextLabel", f, {Size=UDim2.new(1,-100,1,0), Position=UDim2.new(0,14,0,0), BackgroundTransparency=1, Text=r.label, TextSize=19, Font=Enum.Font.Gotham, TextColor3=C.text, TextXAlignment=Enum.TextXAlignment.Left, TextWrapped=true, ZIndex=3})
-		local sw = mk("TextButton", f, {Size=UDim2.new(0,76,0,34), Position=UDim2.new(1,-84,0,9), BackgroundColor3=V.S[key] and C.accent or Color3.fromRGB(100,100,110), BorderSizePixel=0, Text="", ZIndex=3})
-		corner(sw,17)
-		local kn = mk("Frame", sw, {Size=UDim2.new(0,26,0,26), Position=UDim2.new(0,V.S[key] and 44 or 4,0,4), BackgroundColor3=Color3.fromRGB(255,255,255), BorderSizePixel=0, ZIndex=4})
-		corner(kn,13)
+	for id, item in pairs(H.sidebarButtons) do
+		local name = string.lower(H.catName(id) .. " " .. (H.tabs[id] and H.tabs[id].name or ""))
+		item.btn.Visible = (q == "" or string.find(name, q, 1, true) ~= nil)
+	end
+end
+
+function H.updateSidebarSelection()
+	if not H.sidebarButtons then
+		return
+	end
+	for id, item in pairs(H.sidebarButtons) do
+		local selected = (id == H.currentTab)
+		pcall(function()
+			item.btn.BackgroundTransparency = selected and 0 or 1
+			item.bar.Visible = selected
+			item.icon.TextColor3 = selected and H.accent or Color3.fromRGB(150, 130, 180)
+			item.label.TextColor3 = selected and H.colors.text or H.colors.muted
+		end)
+	end
+end
+
+function H.buildSidebar()
+	if not H.sidebarList then
+		return
+	end
+	for _, ch in ipairs(H.sidebarList:GetChildren()) do
+		ch:Destroy()
+	end
+	H.sidebarButtons = {}
+	local y = 0
+	for _, id in ipairs(H.tabOrder) do
+		local tab = H.tabs[id]
+		local btn = H.new("TextButton", {
+			Position = UDim2.new(0, 0, 0, y),
+			Size = UDim2.new(1, -4, 0, 42),
+			BackgroundColor3 = Color3.fromRGB(28, 24, 38),
+			BackgroundTransparency = 1,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 2,
+		}, H.sidebarList)
+		H.corner(btn, 10)
+		local bar = H.new("Frame", {
+			Position = UDim2.new(0, 0, 0.5, -10),
+			Size = UDim2.new(0, 3, 0, 20),
+			BackgroundColor3 = H.accent,
+			BorderSizePixel = 0,
+			Visible = false,
+			ZIndex = 3,
+		}, btn)
+		H.corner(bar, 2)
+		local icon = H.new("TextLabel", {
+			Position = UDim2.new(0, 12, 0, 0),
+			Size = UDim2.new(0, 24, 1, 0),
+			BackgroundTransparency = 1,
+			Text = tab.icon,
+			TextColor3 = Color3.fromRGB(150, 130, 180),
+			TextSize = 16,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 3,
+		}, btn)
+		local label = H.new("TextLabel", {
+			Position = UDim2.new(0, 42, 0, 0),
+			Size = UDim2.new(1, -48, 1, 0),
+			BackgroundTransparency = 1,
+			Text = H.catName(id),
+			TextColor3 = H.colors.muted,
+			TextSize = 14,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 3,
+		}, btn)
+		btn.MouseButton1Click:Connect(function()
+			H.selectTab(id)
+		end)
+		H.sidebarButtons[id] = { btn = btn, bar = bar, icon = icon, label = label }
+		y = y + 44
+	end
+	H.sidebarList.CanvasSize = UDim2.new(0, 0, 0, y + 8)
+	H.updateSidebarSelection()
+end
+
+function H.selectTab(id)
+	if H.dropdown then
+		H.dropdown:Destroy()
+		H.dropdown = nil
+	end
+	H.renderTab(id)
+end
+
+function H.openDropdown(anchor, options, current, callback)
+	if H.dropdown then
+		H.dropdown:Destroy()
+		H.dropdown = nil
+	end
+	if not H.window or not anchor then
+		return
+	end
+	local overlay = H.new("TextButton", {
+		Name = "DropdownOverlay",
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 80,
+	}, H.window)
+	H.dropdown = overlay
+	local x, y, w = 420, 220, 180
+	pcall(function()
+		local sc = (H.windowScale and H.windowScale.Scale) or 1
+		if sc <= 0 then
+			sc = 1
+		end
+		x = (anchor.AbsolutePosition.X - H.window.AbsolutePosition.X) / sc
+		y = (anchor.AbsolutePosition.Y - H.window.AbsolutePosition.Y + anchor.AbsoluteSize.Y + 4) / sc
+		w = math.max(anchor.AbsoluteSize.X / sc, 168)
+	end)
+	if x + w > 884 then
+		x = 884 - w
+	end
+	if x < 8 then
+		x = 8
+	end
+	local listH = math.min(#options * 36 + 8, 252)
+	if y + listH > 708 then
+		y = math.max(8, y - listH - 38)
+	end
+	local pop = H.new("Frame", {
+		Position = UDim2.new(0, x, 0, y),
+		Size = UDim2.new(0, w, 0, listH),
+		BackgroundColor3 = Color3.fromRGB(32, 30, 42),
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		ZIndex = 82,
+	}, overlay)
+	H.corner(pop, 10)
+	H.stroke(pop, H.accent, 1, 0.2)
+	local scroll = H.new("ScrollingFrame", {
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 2,
+		ScrollBarImageColor3 = H.accent,
+		CanvasSize = UDim2.new(0, 0, 0, #options * 36 + 4),
+		ZIndex = 83,
+	}, pop)
+	for i, opt in ipairs(options) do
+		local optText = tostring(opt)
+		local ob = H.new("TextButton", {
+			Position = UDim2.new(0, 4, 0, 4 + (i - 1) * 36),
+			Size = UDim2.new(1, -8, 0, 32),
+			BackgroundColor3 = (optText == tostring(current)) and Color3.fromRGB(48, 38, 64) or Color3.fromRGB(32, 30, 42),
+			BackgroundTransparency = (optText == tostring(current)) and 0 or 1,
+			Text = "",
+			TextColor3 = (optText == tostring(current)) and H.accent or H.colors.text,
+			TextSize = 13,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			AutoButtonColor = false,
+			ZIndex = 84,
+		}, scroll)
+		H.corner(ob, 7)
+		ob.TextXAlignment = Enum.TextXAlignment.Left
+		H.new("TextLabel", {
+			Position = UDim2.new(0, 10, 0, 0),
+			Size = UDim2.new(1, -14, 1, 0),
+			BackgroundTransparency = 1,
+			Text = optText,
+			TextColor3 = (optText == tostring(current)) and H.accent or H.colors.text,
+			TextSize = 13,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 85,
+		}, ob)
+		ob.MouseButton1Click:Connect(function()
+			overlay:Destroy()
+			H.dropdown = nil
+			if callback then
+				callback(optText)
+			end
+		end)
+	end
+	overlay.MouseButton1Click:Connect(function()
+		overlay:Destroy()
+		H.dropdown = nil
+	end)
+end
+
+function H.buildRow(parent, row, y, width)
+	local h = H.rowHeight(row)
+	local holder = H.new("Frame", {
+		Position = UDim2.new(0, 0, 0, y),
+		Size = UDim2.new(1, 0, 0, h),
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+	}, parent)
+
+	if row.type == "toggle" then
+		H.new("TextLabel", {
+			Position = UDim2.new(0, 14, 0, 10),
+			Size = UDim2.new(1, -86, 0, 18),
+			BackgroundTransparency = 1,
+			Text = row.label,
+			TextColor3 = H.colors.text,
+			TextSize = 14,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 4,
+		}, holder)
+		if row.desc then
+			H.new("TextLabel", {
+				Position = UDim2.new(0, 14, 0, 30),
+				Size = UDim2.new(1, -86, 0, h - 34),
+				BackgroundTransparency = 1,
+				Text = row.desc,
+				TextColor3 = H.colors.muted,
+				TextSize = 11,
+				Font = Enum.Font.Gotham,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				TextWrapped = true,
+				ZIndex = 4,
+			}, holder)
+		end
+		local on = H.flags[row.id] and true or false
+		local sw = H.new("TextButton", {
+			Position = UDim2.new(1, -60, 0, math.floor((h - 26) / 2)),
+			Size = UDim2.new(0, 46, 0, 26),
+			BackgroundColor3 = on and H.accent or H.colors.off,
+			BorderSizePixel = 0,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 4,
+		}, holder)
+		H.corner(sw, 13)
+		local flag = H.new("StringValue", { Name = "Flag", Value = row.id }, sw)
+		local knob = H.new("Frame", {
+			Position = UDim2.new(0, on and 22 or 2, 0, 3),
+			Size = UDim2.new(0, 20, 0, 20),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BorderSizePixel = 0,
+			ZIndex = 5,
+		}, sw)
+		H.corner(knob, 10)
+		table.insert(H.switchFills, sw)
 		sw.MouseButton1Click:Connect(function()
-			V.S[key] = not V.S[key]
-			sw.BackgroundColor3 = V.S[key] and C.accent or Color3.fromRGB(100,100,110)
-			kn.Position = UDim2.new(0,V.S[key] and 44 or 4,0,4)
-			V.onChange(key, V.S[key])
+			local value = not H.flags[row.id]
+			H.flags[row.id] = value
+			sw.BackgroundColor3 = value and H.accent or H.colors.off
+			knob.Position = UDim2.new(0, value and 22 or 2, 0, 3)
+			if H.flags.autoSave then
+				H.saveConfig()
+			end
+			if H.onFlagChanged then
+				H.onFlagChanged(row.id, value)
+			end
 		end)
-		if r.hint then
-			local hh = mk("TextLabel", f, {Size=UDim2.new(1,-100,0,16), Position=UDim2.new(0,14,0,34), BackgroundTransparency=1, Text=r.hint, TextSize=13, Font=Enum.Font.Gotham, TextColor3=C.muted, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=3})
+	elseif row.type == "dropdown" then
+		H.new("TextLabel", {
+			Position = UDim2.new(0, 14, 0, math.floor((h - 18) / 2)),
+			Size = UDim2.new(1, -182, 0, 18),
+			BackgroundTransparency = 1,
+			Text = row.label,
+			TextColor3 = H.colors.text,
+			TextSize = 14,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 4,
+		}, holder)
+		local btn = H.new("TextButton", {
+			Position = UDim2.new(1, -164, 0, math.floor((h - 34) / 2)),
+			Size = UDim2.new(0, 150, 0, 34),
+			BackgroundColor3 = Color3.fromRGB(35, 33, 44),
+			BorderSizePixel = 0,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 4,
+		}, holder)
+		H.corner(btn, 8)
+		local value = H.values[row.id] or row.default or "--"
+		local valueLabel = H.new("TextLabel", {
+			Position = UDim2.new(0, 10, 0, 0),
+			Size = UDim2.new(1, -32, 1, 0),
+			BackgroundTransparency = 1,
+			Text = tostring(value),
+			TextColor3 = H.colors.text,
+			TextSize = 12,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 5,
+		}, btn)
+		local chev = H.new("TextLabel", {
+			Position = UDim2.new(1, -26, 0, 0),
+			Size = UDim2.new(0, 18, 1, 0),
+			BackgroundTransparency = 1,
+			Text = "⌄",
+			TextColor3 = H.accent,
+			TextSize = 16,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		}, btn)
+		H.trackAccent(chev, "TextColor3")
+		btn.MouseButton1Click:Connect(function()
+			local opts = H.getOptions(row)
+			H.openDropdown(btn, opts, valueLabel.Text, function(opt)
+				H.values[row.id] = opt
+				valueLabel.Text = opt
+				if H.flags.autoSave then
+					H.saveConfig()
+				end
+				if H.onValueChanged then
+					H.onValueChanged(row.id, opt)
+				end
+			end)
+		end)
+	elseif row.type == "text" then
+		H.new("TextLabel", {
+			Position = UDim2.new(0, 14, 0, math.floor((h - 18) / 2)),
+			Size = UDim2.new(1, -182, 0, 18),
+			BackgroundTransparency = 1,
+			Text = row.label,
+			TextColor3 = H.colors.text,
+			TextSize = 14,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 4,
+		}, holder)
+		local box = H.new("TextBox", {
+			Position = UDim2.new(1, -164, 0, math.floor((h - 34) / 2)),
+			Size = UDim2.new(0, 150, 0, 34),
+			BackgroundColor3 = Color3.fromRGB(35, 33, 44),
+			BorderSizePixel = 0,
+			Text = tostring(H.values[row.id] or ""),
+			PlaceholderText = row.placeholder or "Digite",
+			PlaceholderColor3 = Color3.fromRGB(110, 106, 122),
+			TextColor3 = H.colors.text,
+			TextSize = 12,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ClearTextOnFocus = false,
+			ZIndex = 4,
+		}, holder)
+		H.corner(box, 8)
+		pcall(function()
+			box.FocusLost:Connect(function()
+				H.values[row.id] = box.Text
+				if H.flags.autoSave then
+					H.saveConfig()
+				end
+				if H.onValueChanged then
+					H.onValueChanged(row.id, box.Text)
+				end
+			end)
+		end)
+	elseif row.type == "status" then
+		H.new("TextLabel", {
+			Position = UDim2.new(0, 14, 0, 10),
+			Size = UDim2.new(1, -28, 0, 18),
+			BackgroundTransparency = 1,
+			Text = row.label,
+			TextColor3 = H.colors.text,
+			TextSize = 14,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 4,
+		}, holder)
+		local val = H.new("TextLabel", {
+			Position = UDim2.new(0, 14, 0, 30),
+			Size = UDim2.new(1, -28, 0, h - 34),
+			BackgroundTransparency = 1,
+			Text = H.getStatus(row.id),
+			TextColor3 = H.colors.muted,
+			TextSize = 11,
+			Font = Enum.Font.Gotham,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+			ZIndex = 4,
+		}, holder)
+		table.insert(H.statusLinks, { label = val, id = row.id })
+	elseif row.type == "button" then
+		local btn = H.new("TextButton", {
+			Position = UDim2.new(0, 14, 0, 6),
+			Size = UDim2.new(1, -28, 0, h - 12),
+			BackgroundColor3 = Color3.fromRGB(33, 31, 42),
+			BorderSizePixel = 0,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 4,
+		}, holder)
+		H.corner(btn, 8)
+		H.new("TextLabel", {
+			Position = UDim2.new(0, 12, 0, row.desc and 8 or 0),
+			Size = UDim2.new(1, -40, 0, row.desc and 18 or (h - 12)),
+			BackgroundTransparency = 1,
+			Text = row.label,
+			TextColor3 = H.colors.text,
+			TextSize = 13,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 5,
+		}, btn)
+		if row.desc then
+			H.new("TextLabel", {
+				Position = UDim2.new(0, 12, 0, 26),
+				Size = UDim2.new(1, -40, 0, 16),
+				BackgroundTransparency = 1,
+				Text = row.desc,
+				TextColor3 = H.colors.muted,
+				TextSize = 10,
+				Font = Enum.Font.Gotham,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 5,
+			}, btn)
 		end
-		return 54
-	end
-	if r.type == "slider" then
-		local f = mk("Frame", parent, {Size=UDim2.new(1,0,0,58), BackgroundColor3=Color3.fromRGB(38,38,44), Position=UDim2.new(0,0,0,y), BorderSizePixel=0, ZIndex=2})
-		corner(f,9)
-		local lab = mk("TextLabel", f, {Size=UDim2.new(0.55,0,1,0), Position=UDim2.new(0,14,0,0), BackgroundTransparency=1, Text=r.label, TextSize=18, Font=Enum.Font.Gotham, TextColor3=C.text, TextXAlignment=Enum.TextXAlignment.Left, TextWrapped=true, ZIndex=3})
-		local val = mk("TextLabel", f, {Size=UDim2.new(0,52,0,24), Position=UDim2.new(0.6,0,0,16), BackgroundTransparency=1, Text=tostring(V.S[key]), TextSize=18, Font=Enum.Font.Gotham, TextColor3=C.text, ZIndex=3})
-		local track = mk("Frame", f, {Size=UDim2.new(0,132,0,8), Position=UDim2.new(1,-148,0,25), BackgroundColor3=C.bar, BorderSizePixel=0, ZIndex=3})
-		corner(track,4)
-		local fill = mk("Frame", track, {Size=UDim2.new(0.5,0,1,0), BackgroundColor3=C.accent, BorderSizePixel=0, ZIndex=4})
-		corner(fill,4)
-		local knob = mk("Frame", f, {Size=UDim2.new(0,30,0,30), Position=UDim2.new(1,-150+(V.S[key]/(r.max or 100))*(r.barW or 120),0,14), BackgroundColor3=Color3.fromRGB(255,255,255), BorderSizePixel=0, ZIndex=5})
-		corner(knob,15)
-		local min,max = r.min or 0, r.max or 100
-		local function setFromX(x)
-			local a = math.clamp((x - track.AbsolutePosition.X)/math.max(track.AbsoluteSize.X,1),0,1)
-			local v = math.floor(min + a*(max-min))
-			V.S[key] = v
-			val.Text = tostring(v)
-			fill.Size = UDim2.new(a,0,1,0)
-			knob.Position = UDim2.new(0, x - f.AbsolutePosition.X - 15, 0, 14)
-			V.onChange(key,v)
+		local arrow = H.new("TextLabel", {
+			Position = UDim2.new(1, -26, 0, 0),
+			Size = UDim2.new(0, 18, 1, 0),
+			BackgroundTransparency = 1,
+			Text = "›",
+			TextColor3 = H.accent,
+			TextSize = 18,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 5,
+		}, btn)
+		H.trackAccent(arrow, "TextColor3")
+		btn.MouseButton1Click:Connect(function()
+			if row.onClick then
+				row.onClick()
+			end
+		end)
+	elseif row.type == "label" then
+		H.new("TextLabel", {
+			Position = UDim2.new(0, 14, 0, 10),
+			Size = UDim2.new(1, -28, 0, 18),
+			BackgroundTransparency = 1,
+			Text = row.label,
+			TextColor3 = H.colors.text,
+			TextSize = 13,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 4,
+		}, holder)
+		if row.desc then
+			H.new("TextLabel", {
+				Position = UDim2.new(0, 14, 0, 28),
+				Size = UDim2.new(1, -28, 0, h - 32),
+				BackgroundTransparency = 1,
+				Text = row.desc,
+				TextColor3 = H.colors.muted,
+				TextSize = 11,
+				Font = Enum.Font.Gotham,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				TextWrapped = true,
+				ZIndex = 4,
+			}, holder)
 		end
-		local down = false
-		track.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then down=true setFromX(i.Position.X) end end)
-		V.services.UIs.InputChanged:Connect(function(i) if down and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement) then setFromX(i.Position.X) end end)
-		V.services.UIs.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then down=false end end)
-		return 60
-	end
-	if r.type == "dropdown" then
-		local f = mk("Frame", parent, {Size=UDim2.new(1,0,0,52), BackgroundColor3=Color3.fromRGB(38,38,44), Position=UDim2.new(0,0,0,y), BorderSizePixel=0, ZIndex=2})
-		corner(f,9)
-		local lab = mk("TextLabel", f, {Size=UDim2.new(0.5,0,1,0), Position=UDim2.new(0,14,0,0), BackgroundTransparency=1, Text=r.label, TextSize=18, Font=Enum.Font.Gotham, TextColor3=C.text, TextXAlignment=Enum.TextXAlignment.Left, TextWrapped=true, ZIndex=3})
-		local b = mk("TextButton", f, {Size=UDim2.new(0.45,-10,0,36), Position=UDim2.new(0.55,0,0,8), BackgroundColor3=C.chip, BorderSizePixel=0, Text=tostring(V.S[key]).."   ⇅", TextSize=17, Font=Enum.Font.Gotham, TextColor3=C.text, ZIndex=3})
-		corner(b,8)
-		b.MouseButton1Click:Connect(function() UI.openDropdown(r.options, key, b) end)
-		V.bindChoice(key, b, "⇅")
-		return 54
-	end
-	if r.type == "button" then
-		local b = mk("TextButton", parent, {Size=UDim2.new(1,0,0,52), BackgroundColor3=Color3.fromRGB(38,38,44), Position=UDim2.new(0,0,0,y), BorderSizePixel=0, Text="  ✦    "..r.label, TextSize=18, Font=Enum.Font.Gotham, TextColor3=C.text, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=2})
-		corner(b,9)
-		b.MouseButton1Click:Connect(function() if r.action then r.action() end end)
-		return 54
-	end
-	if r.type == "color" then
-		local f = mk("Frame", parent, {Size=UDim2.new(1,0,0,42), BackgroundColor3=Color3.fromRGB(38,38,44), Position=UDim2.new(0,0,0,y), BorderSizePixel=0, ZIndex=2})
-		corner(f,9)
-		mk("TextLabel", f, {Size=UDim2.new(0.7,0,1,0), Position=UDim2.new(0,14,0,0), BackgroundTransparency=1, Text=r.label, TextSize=18, Font=Enum.Font.Gotham, TextColor3=C.text, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=3})
-		local sw = mk("Frame", f, {Size=UDim2.new(0,48,0,28), Position=UDim2.new(1,-60,0,7), BackgroundColor3=hex(V.S[key]), BorderSizePixel=0, ZIndex=3})
-		corner(sw,7)
-		return 44
-	end
-	if r.type == "text" then
-		local f = mk("Frame", parent, {Size=UDim2.new(1,0,0,52), BackgroundColor3=Color3.fromRGB(38,38,44), Position=UDim2.new(0,0,0,y), BorderSizePixel=0, ZIndex=2})
-		corner(f,9)
-		mk("TextLabel", f, {Size=UDim2.new(0.5,0,1,0), Position=UDim2.new(0,14,0,0), BackgroundTransparency=1, Text=r.label, TextSize=18, Font=Enum.Font.Gotham, TextColor3=C.text, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=3})
-		local tb = mk("TextBox", f, {Size=UDim2.new(0.45,-10,0,36), Position=UDim2.new(0.55,0,0,8), BackgroundColor3=C.chip, PlaceholderText=r.placeholder or "", Text=tostring(V.S[key] or ""), TextSize=17, Font=Enum.Font.Gotham, TextColor3=C.text, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=3})
-		corner(tb,8)
-		tb:GetPropertyChangedSignal("Text"):Connect(function() V.S[key] = tb.Text end)
-		return 54
-	end
-	return 40
-end
-
-function UI.openDropdown(opts, key, btn)
-	UI.dropOpts = opts
-	UI.dropKey = key
-	UI.overlay.Visible = true
-	UI.fillDropdown(opts, "")
-end
-
-function UI.fillDropdown(opts, filter)
-	local sc = UI.overlayScroll
-	for _,ch in ipairs(sc:GetChildren()) do ch:Destroy() end
-	sc.CanvasSize = UDim2.new(0,0,0,math.max(100,#opts*66))
-	for i,o in ipairs(opts) do
-		if filter == "" or tostring(o):lower():find(filter:lower(),1,true) then
-			local b = mk("TextButton", sc, {Size=UDim2.new(1,-8,0,60), Position=UDim2.new(0,4,0,(i-1)*66), BackgroundColor3=(V.S[UI.dropKey]==o) and C.chipHi or Color3.fromRGB(30,30,35), BorderSizePixel=0, Text=tostring(o), TextSize=20, Font=Enum.Font.Gotham, TextColor3=C.text, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=22})
-			corner(b,10)
-			b.MouseButton1Click:Connect(function()
-				V.S[UI.dropKey] = o
-				UI.overlay.Visible = false
-				V.setChoice(UI.dropKey, o)
-				V.onChange(UI.dropKey, o)
+	elseif row.type == "colors" then
+		H.new("TextLabel", {
+			Position = UDim2.new(0, 14, 0, 10),
+			Size = UDim2.new(1, -28, 0, 18),
+			BackgroundTransparency = 1,
+			Text = row.label,
+			TextColor3 = H.colors.text,
+			TextSize = 13,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 4,
+		}, holder)
+		local colors = {
+			{ "Roxo", Color3.fromRGB(168, 85, 247) },
+			{ "Azul", Color3.fromRGB(59, 130, 246) },
+			{ "Rosa", Color3.fromRGB(236, 72, 153) },
+			{ "Vermelho", Color3.fromRGB(239, 68, 68) },
+			{ "Verde", Color3.fromRGB(34, 197, 94) },
+			{ "Laranja", Color3.fromRGB(249, 115, 22) },
+			{ "Ciano", Color3.fromRGB(34, 211, 238) },
+		}
+		for i, entry in ipairs(colors) do
+			local sw = H.new("TextButton", {
+				Position = UDim2.new(0, 14 + (i - 1) * 38, 0, 38),
+				Size = UDim2.new(0, 30, 0, 30),
+				BackgroundColor3 = entry[2],
+				BorderSizePixel = 0,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 4,
+			}, holder)
+			H.corner(sw, 15)
+			if entry[1] == H.themeName then
+				H.stroke(sw, Color3.fromRGB(255, 255, 255), 2, 0)
+			else
+				H.stroke(sw, H.colors.line, 1, 0.2)
+			end
+			sw.MouseButton1Click:Connect(function()
+				H.applyTheme(entry[2], entry[1])
+				H.setStatus("themeStatus", entry[1])
+				H.notify("Tema: " .. entry[1], entry[2])
+				H.renderTab("theme")
 			end)
 		end
 	end
+	return holder
 end
 
-V.bindStatus = function(key, label)
-	V.statusLabels = V.statusLabels or {}
-	V.statusLabels[key] = label
-end
-V.bindChoice = function(key, btn)
-	V.choiceLabels = V.choiceLabels or {}
-	V.choiceLabels[key] = btn
-end
-V.setChoice = function(key, val)
-	local b = V.choiceLabels and V.choiceLabels[key]
-	if b and b.Parent then
-		local arrow = tostring(b.Text):match("(%S+)$") or "⇅"
-		b.Text = tostring(val).."   "..arrow
-	end
-end
-V.setStatus = function(key, txt)
-	local l = V.statusLabels and V.statusLabels[key]
-	if l and l.Parent then l.Text = txt end
-end
+function H.buildSection(section, key, width, height, parent)
+	local frame = H.new("Frame", {
+		Size = UDim2.new(1, 0, 0, height),
+		BackgroundColor3 = H.colors.card,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		ZIndex = 3,
+	}, parent)
+	H.corner(frame, 12)
+	H.stroke(frame, H.colors.line, 1, 0.45)
 
-return UI
-
-end)();
-(function()
--- definicoes das abas: textos e opcoes exatamente como aparecem no video
-local S = V.S
-
-local R = {}
-function R.t(kind,label,key,extra)
-	local r = {type=kind, label=label, key=key}
-	for a,b in pairs(extra or {}) do r[a]=b end
-	return r
-end
-function R.toggle(label,key,hint) return R.t("toggle",label,key,hint and {hint=hint} or nil) end
-function R.slide(label,key,min,max) return R.t("slider",label,key,{min=min or 0,max=max or 100}) end
-function R.drop(label,key,opts) return R.t("dropdown",label,key,{options=opts}) end
-function R.btn(label,fn) return R.t("button",label,nil,{action=fn}) end
-function R.status(key,text,h) return R.t("status",nil,key,{text=text,h=h}) end
-function R.color(label,key) return R.t("color",label,key) end
-function R.text(label,key,ph) return R.t("text",label,key,{placeholder=ph}) end
-function R.sec(title,icon,col,rows) return {title=title,icon=icon,col=col,rows=rows} end
-
-local RARITY = {"Common","Rare","Epic","Legendary","Mythical"}
-local STYLE = {"Estilo de...","Dark Step — nível 145","Water Kung-Fu — nível 175","Eletric — nível 210","Kaitun","Rookie Sailor"}
-local BOSS = {"Azure Glaive","Blazebound","Golden Rapier","Shadow Blade","Tenrai","VoidWalker Mordrek","Wanted Barrier","Wanted Bomb","Wanted Dark Step","Wanted Electric","Wanted Flame","Wanted Thorn","Wanted Water Kung-Fu","Wanted Weight","Windbound"}
-local DIFF = {"Automática","Normal","Difícil","Insano","Nightmare"}
-local ENTRY = {"Só chave","Só grátis","Chave ou grátis"}
-local ISLANDS = {"Circus Town","Forsaken Island","Golden Dunes","Harbor Island","Kraken's Rest","Manzanillo (Bean Beach)","Neruvia","Prison","Rustfall","Shark Park","Skull Island","Solmar Island","Valoria Island","Volcano Island"}
-local NPCS = {"Aldous...","Blacksmith","Blox Fruit Dealer","Carpenter","Chest NPC","Cultist","Fishing Master","Haki Teacher","Jewelry","Mob King","Quest NPC","Sea Beast Hunter","Weapon Dealer"}
-local PRIOS = {"Nenhuma","Sea Beast","Marine Fort","Frutas (Fruit Finder)","Baús (Chest)","Pesca (Fish)","Weapons","Secret Quests","Auto Material","Boss Board","Boss Room","Kaitun","Colecionáveis","Títulos","Upgrade","Craft"}
-V.LISTS = {RARITY=RARITY, STYLE=STYLE, BOSS=BOSS, DIFF=DIFF, ENTRY=ENTRY, ISLANDS=ISLANDS, NPCS=NPCS, PRIOS=PRIOS}
-
-function V.defsA(name)
-	if name == "Changelog" then
-		return {
-			R.sec("Changelog","⟳",1,{
-				R.status("log","Ln HUB / Vox Seas V1.20\n\n• Novos sistemas de Auto Farm, Sea Events e Boss\n• Aimbot com Predict e FOV\n• Menu reorganizado e tema roxo\n• Correções de teleporte e estabilidade", 250),
-			}),
-		}
-	end
-	if name == "Infos" then
-		return {
-			R.sec("Infos","i",1,{
-				R.status("infos","Ln HUB — Vox Seas V1.20\nExecutor: Delta Mobile\nUse o botão caveira para abrir/fechar o menu.\nToque no texto AIMBOT para pausar/retomar.\nToque em Pausar para pausar todas as funções.", 220),
-			}),
-		}
-	end
-	if name == "Kaitun" then
-		return {
-			R.sec("Kaitun","♛",1,{
-				R.toggle("Auto Kaitun","kaitun"),
-				R.toggle("Auto Raid","kaitunRaid"),
-				R.drop("Modo","kaitunModo",{"Normal","Rápido","Seguro"}),
-				R.status("kaitunStatus","Desligado"),
-			}),
-		}
-	end
-	if name == "Sea Events" then
-		return {
-			R.sec("Sea Beast","≈",1,{
-				R.toggle("Auto Sea Beast","autoSeaBeast"),
-				R.toggle("Avisar quando aparecer","avisarSeaBeast"),
-				R.slide("Distância (0 = em cima)","distanciaSeaBeast",0,500),
-				R.status("seaBeastStatus","Fera: não está no mapa\nPróxima: ~21 min (1° do servidor)"),
-			}),
-			R.sec("Marine Fort","≈",2,{
-				R.toggle("Auto Marine Fort","autoMarineFort"),
-				R.toggle("Avisar quando abrir","avisarMarineFort"),
-				R.toggle("Hop Server","hopMarineFort"),
-				R.slide("Tempo mínimo no forte (min)","tempoMarineFort",0,30),
-				R.toggle("Guardar frutas do evento","guardarFrutasEvento"),
-				R.status("marineFortStatus","MarineFort2: ABERTO — onda 1/6\nFecha em 13:55\nBaús desta hora: ainda não"),
-			}),
-		}
-	end
-	return {
-		R.sec("Auto Farm","⚔",1,{
-			R.status("autoFarmStatus","Status: Procurando: Elite VoidWalker Cutlass Pirate"),
-			R.toggle("Auto Farm Completo","autoFarmCompleto"),
-			R.toggle("Auto Farm Sem História","autoFarmSemHistoria"),
-			R.toggle("Insta Mirror Tp","instaMirrorTp"),
-			R.toggle("Pegar quest de level","pegarQuestDeLevel"),
-			R.toggle("Skip Boss","skipBoss"),
-			R.toggle("Setar spawn na ilha","setarSpawnNaIlha"),
-			R.drop("Weapon","weapon",STYLE),
-			R.toggle("Combo de armas","comboDeArmas"),
-			R.drop("Ordem do combo (1° marcado = 1)","ordemCombo",STYLE),
-			R.status("ordemStatus","Ordem\n1. Estilo de Luta"),
-			R.slide("Velocidade do tween (studs/s)","velocidadeTween",100,3000),
-			R.slide("Studs (distância do NPC)","studies",1,30),
-			R.drop("Posição no NPC","posicaoNPC",{"Em cima","Ao lado","Atrás"}),
-			R.toggle("Auto Skill","autoSkill"),
-			R.drop("Skills","skills",{"Z, X, C","Z, X","X, C","Todas"}),
-			R.toggle("Segurar skills","segurarSkills"),
-			R.toggle("Bater e sair em chefes","baterESairEmChefes"),
-			R.toggle("Não desviar de ataques","naoDesviarDeAtaques"),
-		}),
-		R.sec("Secret Quests","▤",2,{
-			R.toggle("Auto Secret Quests","autoSecretQuests"),
-			R.status("secretQuestStatus","Concluídas: 0/24\nPróxima: The Runaway Cat (nível 5)"),
-		}),
-		R.sec("Auto Title","♛",2,{
-			R.drop("Título","titulo",{"Rookie Sailor","Deckhand","Seafarer","Sea Veteran","Storm Rider","Sea Conqueror","Legend of the Tides","Ruler of the Seas","Treasure Baron","Gentle Soul"}),
-			R.toggle("Auto Title","autoTitle"),
-			R.status("titleStatus","Você já tem este título.\nNível 25: sobe de nível (Auto Farm Sem História) e resgata a recompensa de nível"),
-		}),
-		R.sec("Haki / Geppo / Soru","↟",2,{
-			R.drop("Haki pra subir","hakiParaSubir",{"Vox Sense","Haki","Nenhuma"}),
-			R.toggle("Auto Upgrade","autoUpgrade"),
-			R.toggle("Auto Geppo","autoGeppo"),
-			R.toggle("Auto Soru","autoSoru"),
-		}),
-		R.sec("Título secreto","♛",2,{
-			R.drop("Título secreto","tituloSecreto",{"Gentle Soul","Rookie Sailor","Deckhand"}),
-			R.toggle("Auto Secret Titles","autoSecretTitles"),
-			R.status("secretTitleStatus","Deixa uma flor no túmulo da Lua (Harbor Island). Dá +5% de XP"),
-		}),
-		R.sec("Colecionáveis","▦",2,{
-			R.toggle("Auto Colecionáveis","autoColecionaveis"),
-		}),
-	}
-end
-
-function V.defsB(name)
-	if name == "Boss" then
-		return {
-			R.sec("Auto Start","▶",1,{
-				R.toggle("Auto Start","autoStart"),
-				R.slide("Mínimo de jogadores","minimoJogadores",1,12),
-				R.slide("Vagas na sala","vagasNaSala",1,12),
-				R.status("bossStartStatus","Desligado"),
-			}),
-			R.sec("Boss Board","☠",1,{
-				R.toggle("Auto Boss Board","autoBossBoard"),
-				R.toggle("Auto Get Quest","autoGetQuest"),
-				R.drop("Chefes","chefes",BOSS),
-				R.toggle("Prioridades Boss","prioridadesBoss"),
-				R.drop("Ordem (1° marcado = 1)","ordemBoss",{"--","Azure Glaive","Blazebound","Windbound"}),
-				R.toggle("Invocar Mordrek (usa chave)","invocarMordrek"),
-				R.toggle("Usar Teleporte do Board","usarTeleportBoard"),
-				R.toggle("Insta Mirror Tp","instaMirrorBoss"),
-				R.slide("Server Hop sem chefe (min)","serverHopSemChefe",0,30),
-				R.status("bossBoardStatus","Desligado\nChefes mortos na sessão: 0"),
-			}),
-			R.sec("Boss Room","☠",2,{
-				R.toggle("Auto Boss Room","autoBossRoom"),
-				R.drop("Chefe da sala","chefeSala",BOSS),
-				R.drop("Dificuldade","dificuldadeBoss",DIFF),
-				R.drop("Entrada","entradaBoss",ENTRY),
-				R.toggle("Auto Get Key","autoGetKey"),
-				R.slide("Keys Máximas","keysMaximas",1,20),
-				R.status("bossRoomStatus","Chefe: Tidebreaker Zarkan (Normal, nível 100)\nChave: 0/1 (máximo)\nAgora: Desligado"),
-			}),
-			R.sec("Boss Room (grupo)","☠",2,{
-				R.toggle("Auto Ready","autoReady"),
-				R.toggle("Aceitar convite da sala","aceitarConvite"),
-				R.text("Aceitar só de (nome)","aceitarSoDe","nome do líder (vazio = todos)"),
-				R.toggle("Auto Start","autoStartGrupo"),
-				R.slide("Mínimo de jogadores","minimoJogadoresRoom",1,12),
-				R.slide("Vagas na sala","vagasNaSalaRoom",1,12),
-			}),
-			R.sec("VoidWalker Mordrek","☠",2,{
-				R.toggle("Auto Quest Shadow over Kraken's Rest","autoQuestShadow"),
-				R.toggle("Auto Get VoidWalker Quest","autoGetVoxQuest"),
-				R.toggle("Auto Craft Key","autoCraftKey"),
-				R.toggle("Auto VoidWalker Mordrek","autoVoidWalkerMordrek"),
-				R.status("voidWalkerStatus","Quest da chave: não começou (nível 490)\nMissão final: não pega\nFalta pra chave: Ballast Stone 0/1, Barrier Prism 0/1, Blazing Cinder 0/1..."),
-			}),
-		}
-	end
-	if name == "Fruit" then
-		return {
-			R.sec("Auto Fruit Finder","◆",1,{
-				R.toggle("Auto Fruit Finder","autoFruitFinder"),
-				R.toggle("Insta Mirror Tp","instaMirrorFruit"),
-				R.toggle("Auto Store","autoStore"),
-				R.drop("Min Rarity","minRarity",RARITY),
-				R.drop("Frutas pra pegar (nenhuma = todas)","frutasPegar",{"--","Kilo Fruit","Thorn Fruit","Haze Fruit","Common Fruit"}),
-				R.slide("Server Hop sem fruta (min)","serverHopSemFruta",0,30),
-				R.status("fruitStatus","Desligado"),
-			}),
-			R.sec("Fruit Gacha","◆",2,{
-				R.toggle("Auto Fruit Gacha","autoFruitGacha"),
-				R.status("gachaStatus","Próximo giro: pronto (15000 de ouro)"),
-				R.toggle("Auto Store Fruits","autoStoreFruits"),
-				R.toggle("Auto Eat Fruits","autoEatFruits"),
-				R.toggle("Auto Drop Fruits","autoDropFruits"),
-				R.drop("Always Drop","alwaysDrop",{"--","Kilo Fruit","Thorn Fruit","Common Fruit"}),
-			}),
-		}
-	end
-	if name == "Chest" then
-		return {
-			R.sec("Treasure Hunt","▣",1,{
-				R.toggle("Auto Treasure Hunt","autoTreasureHunt"),
-				R.toggle("Auto Shipwreck","autoShipwreck"),
-				R.toggle("Auto Open","autoOpen"),
-				R.toggle("Auto Sell","autoSell"),
-				R.toggle("Auto Haggle","autoHaggle"),
-				R.toggle("Insta Mirror Tp","instaMirrorChest"),
-				R.status("chestStatus","Desligado"),
-			}),
-			R.sec("Chests","▣",2,{
-				R.toggle("Auto Collect Chests","autoCollectChests"),
-				R.status("chestResumo","Chaves: Common 0 · Uncommon 0 · Rare 0 · Epic 0 · Legendary 0\nChaves só caem nas Boss Rooms (nenhum NPC vende)\nMapas ativos: 1 · Naufrágios: 0\nSessão: 0 mapas, 0 vendidos, 0 abertos, +0 de ouro"),
-			}),
-			R.sec("Farm de Chaves","▣",2,{
-				R.drop("Chaves","chaves",RARITY),
-				R.drop("Chefe","chefeChest",BOSS),
-				R.drop("Dificuldade","dificuldadeChest",DIFF),
-				R.slide("Parar com quantas chaves","pararChaves",1,20),
-				R.toggle("Auto Farm Keys","autoFarmKeys"),
-			}),
-		}
-	end
-	return {
-		R.sec("Pesca","≈",1,{
-			R.toggle("Auto Pesca","autoPesca"),
-			R.toggle("Insta Mirror Tp","instaMirrorPesca"),
-			R.drop("Região","regiao",{"Praia mais...","Harbor Island","Rustfall","Neruvia","Volcano Island"}),
-			R.btn("Salvar Ponto de Pesca", function() V.saveFishPoint() end),
-			R.toggle("Minigames Automáticos","minigamesAutomaticos"),
-			R.toggle("Reequipar Arma","requiparArma"),
-		}),
-		R.sec("Sessão","◷",1,{
-			R.status("fishSession","Pescados: 0 · Vendidos: 0 · Ouro: 0"),
-		}),
-		R.sec("Segurança","◈",2,{
-			R.toggle("Pausar Perto de Jogadores","pausarPertoJogadores"),
-		}),
-		R.sec("Venda Automática","◇",2,{
-			R.toggle("Auto Vender","autoVender"),
-			R.drop("Raridades pra Vender","raridadesVender",RARITY),
-			R.slide("Vender com (peixes)","venderCom",1,100),
-		}),
-	}
-end
-
-function V.defsC(name)
-	if name == "Weapons" then
-		return {
-			R.sec("Sword","⚒",1,{
-				R.drop("Espada","espada",{"Dual Blade","Katana","Sabre","Cutlass"}),
-				R.toggle("Auto Sword","autoSword"),
-				R.status("swordStatus","Falta: Dual Blade"),
-			}),
-			R.sec("Auto Mastery","↗",1,{
-				R.drop("Armas","armasMastery",{"--","Dual Blade","Katana","Sabre"}),
-				R.btn("Atualizar armas", function() V.refreshWeapons() end),
-				R.drop("Meta","metaMastery",{"Todas as...","500","300","MAX"}),
-				R.toggle("Auto Mastery","autoMastery"),
-				R.status("masteryStatus","Escolha as armas"),
-			}),
-			R.sec("Fighting Style","⚒",2,{
-				R.drop("Estilo","estilo",{"Water Kung-Fu","Dark Step","Eletric","Sword Style"}),
-				R.toggle("Auto Fighting Style","autoFightingStyle"),
-				R.toggle("Insta Mirror Tp","instaMirrorStyle"),
-				R.status("styleStatus","✓ Você já tem Water Kung-Fu"),
-			}),
-			R.sec("Guns","⊕",2,{
-				R.drop("Arma de fogo","armaDeFogo",{"Slingshot","Musket","Flintlock","Pistol"}),
-				R.toggle("Auto Gun","autoGun"),
-				R.status("gunStatus","Falta: Slingshot"),
-			}),
-		}
-	end
-	if name == "Upgrade" then
-		return {
-			R.sec("Acessórios","↗",1,{
-				R.drop("Acessório","acessorio",{"Kerrisn","Bandit King Rovan Ring","Sandstorm Pharaoh Nammer Ring"}),
-				R.drop("Cópias","kerrisnCopias",{"1","2","3","5"}),
-				R.toggle("Auto Evolve","autoEvolve"),
-				R.toggle("Auto Get Items","autoGetItems"),
-				R.status("upgradeStatus","Escolha os acessórios. Evolve = nível 500, precisa de Kraken's Rest/Vulcão."),
-			}),
-			R.sec("Haki","↗",2,{
-				R.drop("Haki pra subir","hakiParaSubir",{"Vox Sense","Haki","Nenhuma"}),
-				R.toggle("Auto Upgrade","autoUpgrade"),
-			}),
-		}
-	end
-	if name == "Craft" then
-		return {
-			R.sec("Auto Craft","✦",1,{
-				R.drop("Categoria","categoriaCraft",{"Materiais","Acessórios","Armas","Receitas"}),
-				R.drop("Item","itemCraft",{"--","Kerrisn","Sea Beast Amulet","Bandit King Rovan Ring"}),
-				R.slide("Quantidade","quantidadeCraft",1,20),
-				R.toggle("Auto Craft","autoCraft"),
-				R.toggle("Auto Evolve","autoEvolveCraft"),
-				R.toggle("Auto Upgrade","autoUpgradeCraft"),
-				R.slide("Upgrade até +","upgradeAte",1,12),
-				R.toggle("Pegar materiais do cofre","pegarMateriaisCofre"),
-				R.toggle("Pegar item pronto do cofre","pegarItemProntoCofre"),
-				R.toggle("Insta Mirror Tp","instaMirrorCraft"),
-				R.status("craftStatus","Escolha um item"),
-			}),
-			R.sec("Auto Craft Set","✦",2,{
-				R.drop("Set","setCraft",{"Sea Beast","Kerrisn","Bandit King","Pharaoh"}),
-				R.btn("Refresh", function() V.refreshSets() end),
-				R.slide("Parar em quantos sets","pararSets",1,20),
-				R.toggle("Auto Craft Set","autoCraftSet"),
-				R.toggle("Auto Evolve","autoEvolveSet"),
-				R.toggle("Auto Upgrade","autoUpgradeSet"),
-				R.slide("Upgrade até +","upgradeAteSet",1,12),
-				R.toggle("Equipar o set ao terminar","equiparSetAoTerminar"),
-				R.drop("Dificuldade do chefe","dificuldadeSet",DIFF),
-				R.status("craftSetStatus","Sea Beast Amulet: x falta\nSea Beast Belt: x falta\nSea Beast Boots: x falta\nSea Beast Cape: x falta\nSea Beast Hat: x falta\nSea Beast Ring: x falta\nBônus 3 peças: bônus do set\nBônus 6 peças: bônus maior"),
-			}),
-		}
-	end
-	if name == "Teleport" then
-		return {
-			R.sec("Islands","⌖",1,{
-				R.status("teleportStatus","Parado"),
-				R.drop("Ilha","ilha",ISLANDS),
-				R.btn("Insta Mirror Tp", function() V.tpIsland() end),
-				R.btn("Teleportar pra ilha", function() V.tpIsland() end),
-				R.btn("Parar teleporte", function() V.stopTeleport() end),
-			}),
-			R.sec("NPC","⌖",2,{
-				R.drop("NPC","npc",NPCS),
-				R.btn("Teleportar pro NPC", function() V.tpNPC() end),
-			}),
-		}
-	end
-	return {
-		R.sec("Auto Market","⌂",1,{
-			R.drop("Itens","itemMarket",{"--","Wood [Common]","Wolf Leather [Uncommon]","Windbound [Legendary]"}),
-			R.text("Preço mínimo","precoMinimo","ex.: 400k"),
-			R.text("Preço máximo","precoMaximo","ex.: 400k"),
-			R.text("Manter ouro (reserva)","manterOuro","ex.: 400k"),
-			R.toggle("Auto Market","autoMarket"),
-			R.status("marketStatus","Você não está no Market (use 'Ir para o Market').\nFaixa: 0 - ? | Ouro: 101.2k\nCompras: 0 | Gasto: 0"),
-		}),
-		R.sec("Compra manual","⌂",1,{
-			R.drop("Anúncios do servidor","anunciosServidor",{"--","Todos","Legendary","Mythical"}),
-			R.btn("Atualizar anúncios", function() V.refreshMarket() end),
-			R.text("Quantidade por anúncio","quantidadeAnuncio","vazio = tudo do anúncio"),
-			R.btn("Comprar selecionados", function() V.buySelected() end),
-		}),
-		R.sec("Venda","⌂",2,{
-			R.text("Vender por","venderPor","ex.: 57k (cada)"),
-			R.btn("Salvar item na lista", function() V.saveMarketItem() end),
-			R.drop("Na lista (desmarque pra tirar)","naLista",{"--","Wood [Common]","Windbound [Legendary]"}),
-			R.toggle("Só vender o que o Auto Market comprou","soVenderComprado"),
-			R.toggle("Auto Vender","autoVenderMarket"),
-		}),
-		R.sec("Lista por item (compra e venda)","⌂",2,{
-			R.drop("Item","itemLista",{"--","Wood [Common]","Wolf Skull [Rare]"}),
-			R.text("Comprar até","comprarAte","ex.: 50k (cada)"),
-			R.text("Quantos comprar","quantosComprar","vazio = sem limite"),
-			R.text("Vender por","venderPorItem","ex.: 57k (cada)"),
-		}),
-		R.sec("Viagem","⌂",2,{
-			R.btn("Ir para o Market", function() V.goMarket() end),
-			R.btn("Voltar pro jogo", function() V.backGame() end),
-		}),
-	}
-end
-
-function V.defsD(name)
-	if name == "Player" then
-		return {
-			R.sec("Movimento","♟",1,{
-				R.toggle("Walkspeed","walkspeed"),
-				R.slide("Velocidade","velocidade",1,200),
-				R.toggle("Jump Power","jumpPower"),
-				R.slide("Força do pulo","forcaPulo",1,200),
-			}),
-			R.sec("Stats","♟",1,{
-				R.status("playerStats","Strength: 500\nEndurance: 500\nSword: 500\nGun: 1\nVox Fruits: 1\nPontos livres: 0"),
-				R.drop("Upar","uparStat",{"Strength","Endurance","Sword","Gun","Vox Fruits"}),
-				R.toggle("Auto Stats","autoStats"),
-			}),
-			R.sec("Auto Equip Best","♟",2,{
-				R.toggle("Auto Equip Best","autoEquipBest"),
-			}),
-			R.sec("Auto Sell Inventário","♟",2,{
-				R.toggle("Auto Sell","autoSellInv"),
-				R.drop("Raridades","raridadesInv",RARITY),
-				R.drop("Materiais","materiaisInv",{"--","Coral Fragment","Fish Scale","Kelp Bundle","Sea Salt"}),
-				R.btn("Atualizar materiais", function() V.refreshMats() end),
-				R.toggle("Auto Sell Materiais","autoSellMats"),
-				R.toggle("Auto Sell Receitas aprendidas","autoSellReceitas"),
-			}),
-		}
-	end
-	if name == "Stats" then
-		return {
-			R.sec("Stats","↟",1,{
-				R.status("statsBox","Strength: 500\nEndurance: 500\nSword: 500\nGun: 1\nVox Fruits: 1\nPontos livres: 0"),
-				R.drop("Upar","uparStat",{"Strength","Endurance","Sword","Gun","Vox Fruits"}),
-				R.toggle("Auto Stats","autoStats"),
-			}),
-		}
-	end
-	if name == "ESP" then
-		return {
-			R.sec("Jogadores","◉",1,{
-				R.toggle("ESP de Jogadores","espJogadores"),
-				R.toggle("Mostrar Fruta","mostrarFruta"),
-				R.toggle("Mostrar Vida","mostrarVida"),
-			}),
-			R.sec("Itens","◉",2,{
-				R.toggle("ESP de Frutas","espFrutas"),
-				R.toggle("ESP de Baús","espBaus"),
-				R.toggle("ESP de Colecionáveis","espColecionaveis"),
-				R.toggle("ESP de Chefes","espChefes"),
-			}),
-		}
-	end
-	if name == "Aimbot" then
-		return {
-			R.sec("Aimbot","⊕",1,{
-				R.toggle("Aimbot de Jogador","aimbotJogador"),
-				R.toggle("Aimbot de NPC","aimbotNPC"),
-				R.drop("Tecla (liga/desliga)","teclaAimbot",{"T","F","G","V","Sem tecla"}),
-				R.toggle("Travar câmera","travarCamara"),
-				R.toggle("Mostrar FOV","mostrarFOV"),
-				R.slide("FOV (px)","fov",80,600),
-			}),
-			R.sec("Predict","⊕",2,{
-				R.toggle("Predict","predict"),
-				R.slide("Força do predict (%)","forcaPredict",0,200),
-				R.toggle("Mostrar ponto do predict","mostrarPontoPredict"),
-				R.status("aimStatus","Alvo: nenhum\nPing: 60 ms\nmusket: 1000 studs/s, atraso -\nsuiihudoken: 700 studs/s, atraso 0.24s\nflintlock: 1500 studs/s, atraso -"),
-			}),
-		}
-	end
-	if name == "Prioridades" then
-		return {
-			R.sec("Prioridades","≡",1,{
-				R.drop("Prioridade","prioridade",PRIOS),
-				R.status("prioStatus","Nenhuma"),
-				R.btn("Aplicar prioridade", function() V.applyPriority() end),
-			}),
-		}
-	end
-	if name == "Ranked" then
-		return {
-			R.sec("Ranked","★",1,{
-				R.toggle("Auto Ranked","ranked"),
-				R.drop("Modo","rankedModo",{"Solo","Duo","Equipe"}),
-				R.status("rankedStatus","Vitórias: 0\nDerrotas: 0"),
-			}),
-		}
-	end
-	if name == "Theme" then
-		return {
-			R.sec("Cores","◕",1,{
-				R.color("Fundo da janela","temaFundoJanela"),
-				R.color("Fundo do conteúdo","temaFundoConteudo"),
-				R.color("Fundo das seções","temaFundoSecoes"),
-				R.color("Aba selecionada","temaAba"),
-				R.color("Caixas (lista/número)","temaCaixas"),
-				R.color("Destaque (ligado)","temaDestaque"),
-				R.color("Toggle desligado","temaToggleOff"),
-				R.color("Trilho do slider","temaSlider"),
-			}),
-			R.sec("Padrão","↺",2,{
-				R.btn("Restaurar tema roxo", function() V.resetTheme() end),
-			}),
-			R.sec("Efeitos","✦",2,{
-				R.toggle("Borda animada","bordaAnimada"),
-				R.toggle("Brilho no título","brilhoTitulo"),
-			}),
-		}
-	end
-	if name == "Discord" then
-		return {
-			R.sec("Discord","●",1,{
-				R.status("discord","Entre no Discord do Ln HUB para suporte e novidades.\nUse o botão abaixo para copiar o convite."),
-				R.btn("Copiar convite", function() V.copyDiscord() end),
-			}),
-		}
-	end
-	if name == "Idiomas" then
-		return {
-			R.sec("Idiomas","🌐",1,{
-				R.drop("Idioma","idioma",{"Português","English"}),
-			}),
-		}
-	end
-	-- Misc / Config (mesmo conjunto de opcoes do video)
-	return {
-		R.sec("Configuração","⚙",1,{
-			R.toggle("Ilhas leves (anti-travada no celular)","ilhasLeves"),
-			R.toggle("Sombras desligadas","sombrasDesligadas"),
-			R.toggle("Remover texturas","removerTexturas"),
-			R.toggle("Remover efeitos (partículas/brilho)","removerEfeitos"),
-			R.toggle("Qualidade gráfica mínima","qualidadeMinima"),
-		}),
-		R.sec("Privacidade","◈",1,{
-			R.toggle("Hide Nick","hideNick"),
-		}),
-		R.sec("Proteção","◈",1,{
-			R.toggle("Anti Admin","antiAdmin"),
-			R.toggle("Pausar tudo com staff no servidor","pausarStaff"),
-		}),
-		R.sec("Automação","⚙",2,{
-			R.toggle("Auto Exec","autoExec"),
-			R.toggle("Iniciar o jogo sozinho","iniciarJogoSozinho"),
-			R.toggle("Auto Rejoin","autoRejoin"),
-			R.drop("Voltar para","voltarPara",{"Mesmo...","Circus Town","Harbor Island","Neruvia"}),
-			R.btn("Rejoin agora", function() V.rejoin() end),
-			R.text("Código do servidor privado","codigoServidor","código do Server Link"),
-			R.toggle("Auto Rejoin Pv Code","autoRejoinPV"),
-			R.status("rejoinStatus","Desligado"),
-			R.btn("Entrar no servidor privado", function() V.enterPrivate() end),
-		}),
-		R.sec("Reativa configuração","⚙",2,{
-			R.toggle("Reativar configuração","reativarConfig"),
-		}),
-	}
-end
-
-function V.getTabDefs(name)
-	if name == "Auto Farm" or name == "Sea Events" or name == "Changelog" or name == "Infos" or name == "Kaitun" then return V.defsA(name) end
-	if name == "Boss" or name == "Fruit" or name == "Chest" or name == "Pesca" then return V.defsB(name) end
-	if name == "Weapons" or name == "Upgrade" or name == "Craft" or name == "Teleport" or name == "Market" then return V.defsC(name) end
-	return V.defsD(name)
-end
-
-return R
-
-end)();
-(function()
--- acoes dos botoes e runtimes (parte 1: farm, eventos, boss)
-local sv = V.services
-local S = V.S
-
-local function live(bool) return not V.paused and bool end
-local function near(pos, max) return (V.root().Position - pos).Magnitude <= max end
-
-function V.saveFishPoint()
-	S.fishPoint = V.root() and V.root().Position or nil
-	V.notify("Ln HUB", "Ponto de pesca salvo")
-end
-function V.refreshWeapons() V.notify("Ln HUB", "Armas atualizadas") end
-function V.refreshSets() V.notify("Ln HUB", "Sets atualizados") end
-function V.refreshMarket() V.notify("Ln HUB", "Anúncios atualizados") end
-function V.refreshMats() V.notify("Ln HUB", "Materiais atualizados") end
-function V.buySelected() V.notify("Ln HUB", "Comprando selecionados...") end
-function V.saveMarketItem() V.notify("Ln HUB", "Item salvo na lista") end
-function V.goMarket()
-	local p = V.root()
-	if p then V.tweenTo(p.Position + Vector3.new(0,3,0) + p.CFrame.LookVector*8, 500) end
-	V.notify("Ln HUB", "Indo para o Market")
-end
-function V.backGame()
-	local p = V.root()
-	if p then V.tweenTo(p.Position + Vector3.new(0,3,-30), 500) end
-	V.notify("Ln HUB", "Voltando pro jogo")
-end
-function V.applyPriority() V.notify("Ln HUB", "Prioridade: "..tostring(S.prioridade)) end
-function V.resetTheme()
-	S.temaFundoJanela="#0B0B0D"; S.temaFundoConteudo="#1B1B1F"; S.temaFundoSecoes="#1E1E22"
-	S.temaAba="#B14BF4"; S.temaCaixas="#2B2B31"; S.temaDestaque="#B14BF4"
-	S.temaToggleOff="#666672"; S.temaSlider="#2A2A30"
-	V.UI.setTab(V.UI.tab)
-	V.notify("Ln HUB", "Tema roxo restaurado")
-end
-function V.copyDiscord()
-	pcall(function() if setclipboard then setclipboard("discord.gg/lnhub") end end)
-	V.notify("Ln HUB", "Convite copiado")
-end
-function V.rejoin()
-	pcall(function() sv.Teleport:TeleportToPlaceInstance(game.PlaceId, game.JobId, V.player) end)
-end
-function V.enterPrivate()
-	if S.codigoServidor == "" or not S.codigoServidor then
-		V.notify("Ln HUB", "Digite o código do servidor privado")
-		return
-	end
-	pcall(function()
-		local link = sv.Teleport:GetPrivateServerLinkCode(V.player, game.PlaceId, tostring(S.codigoServidor))
-		sv.Teleport:TeleportByPrivateServerLinkCode(V.player, link)
+	local head = H.new("TextButton", {
+		Size = UDim2.new(1, 0, 0, 44),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 4,
+	}, frame)
+	local icon = H.new("TextLabel", {
+		Position = UDim2.new(0, 14, 0, 0),
+		Size = UDim2.new(0, 20, 1, 0),
+		BackgroundTransparency = 1,
+		Text = section.icon or "•",
+		TextColor3 = H.accent,
+		TextSize = 15,
+		Font = Enum.Font.GothamBold,
+		ZIndex = 5,
+	}, head)
+	H.trackAccent(icon, "TextColor3")
+	H.new("TextLabel", {
+		Position = UDim2.new(0, 40, 0, 0),
+		Size = UDim2.new(1, -80, 1, 0),
+		BackgroundTransparency = 1,
+		Text = section.title,
+		TextColor3 = H.colors.text,
+		TextSize = 14,
+		Font = Enum.Font.GothamBold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 5,
+	}, head)
+	local chev = H.new("TextLabel", {
+		Position = UDim2.new(1, -32, 0, 0),
+		Size = UDim2.new(0, 20, 1, 0),
+		BackgroundTransparency = 1,
+		Text = H.collapsed[key] and "›" or "⌃",
+		TextColor3 = H.accent,
+		TextSize = 16,
+		Font = Enum.Font.GothamBold,
+		ZIndex = 5,
+	}, head)
+	H.trackAccent(chev, "TextColor3")
+	head.MouseButton1Click:Connect(function()
+		H.collapsed[key] = not H.collapsed[key]
+		H.renderTab(H.currentTab)
 	end)
-end
-function V.tpIsland()
-	local p = V.root(); if not p then return end
-	local target = nil
-	for _,o in ipairs(sv.Workspace:GetDescendants()) do
-		pcall(function()
-			if not target and (o:IsA("Model") or o:IsA("Part")) and o.Name == S.ilha then target = o end
-		end)
-		if target then break end
-	end
-	if target then
-		local cf = target:IsA("Model") and target:GetModelCFrame() or target.CFrame
-		V.tweenTo(cf.Position + Vector3.new(0,5,0), S.velocidadeTween)
-		V.setStatus("teleportStatus", "Indo para: "..S.ilha)
-	else
-		V.setStatus("teleportStatus", "Ilha não encontrada: "..S.ilha)
-	end
-end
-function V.stopTeleport()
-	for _,o in ipairs(V.root() and V.root():GetChildren() or {}) do
-		if o:IsA("BodyVelocity") or o:IsA("LinearVelocity") or o:IsA("BodyPosition") then pcall(function() o:Destroy() end) end
-	end
-	V.setStatus("teleportStatus", "Parado")
-end
-function V.tpNPC()
-	local p = V.root(); if not p then return end
-	local target = nil
-	for _,o in ipairs(sv.Workspace:GetDescendants()) do
-		pcall(function()
-			if not target and (o:IsA("Model") or o:IsA("Part")) and o.Name == S.npc then target = o end
-		end)
-		if target then break end
-	end
-	if target then
-		local cf = target:IsA("Model") and target:GetModelCFrame() or target.CFrame
-		V.tweenTo(cf.Position + Vector3.new(0,4,3), S.velocidadeTween)
-		V.setStatus("teleportStatus", "Indo pro NPC: "..S.npc)
-	else
-		V.setStatus("teleportStatus", "NPC não encontrado")
-	end
-end
 
-function V.onChange(key, value)
-	if key == "fov" then
-		if V.fovCircle then V.fovCircle.Size = UDim2.new(0,value*2,0,value*2) end
-	elseif key == "walkspeed" then
-		local h = V.hum(); if h then h.WalkSpeed = value and S.velocidade or 16 end
-	elseif key == "jumpPower" then
-		local h = V.hum(); if h then h.JumpPower = value and S.forcaPulo or 50 end
-	elseif key == "removerTexturas" or key == "removerEfeitos" or key == "qualidadeMinima" then
-		sv.Lighting.GlobalShadows = not S.sombrasDesligadas
+	if H.collapsed[key] then
+		return frame
 	end
-end
-
-function V.runAutoFarm()
-	if not live(S.autoFarmCompleto or S.autoFarmSemHistoria) then return end
-	local mobs = V.getMobs()
-	local best, dist = nil, math.huge
-	for _,m in ipairs(mobs) do
-		local h = m:FindFirstChildOfClass("Humanoid")
-		if h and h.Health > 0 then
-			local hr = m:FindFirstChild("HumanoidRootPart")
-			if hr then
-				local d = (V.root().Position - hr.Position).Magnitude
-				if d < dist then best, dist = m, d end
-			end
+	local y = 44
+	for i, row in ipairs(section.rows) do
+		if i > 1 then
+			H.new("Frame", {
+				Position = UDim2.new(0, 12, 0, y),
+				Size = UDim2.new(1, -24, 0, 1),
+				BackgroundColor3 = H.colors.line,
+				BackgroundTransparency = 0.45,
+				BorderSizePixel = 0,
+				ZIndex = 3,
+			}, frame)
 		end
+		H.buildRow(frame, row, y, width)
+		y = y + H.rowHeight(row)
 	end
-	if not best then return end
-	local hr = best:FindFirstChild("HumanoidRootPart")
-	if not hr then return end
-	local off = S.posicaoNPC == "Ao lado" and Vector3.new(3,1,0) or S.posicaoNPC == "Atrás" and Vector3.new(0,1,-3) or Vector3.new(0,2,0)
-	V.tweenTo(hr.Position + off, S.velocidadeTween)
-	V.click(hr)
-	V.setStatus("autoFarmStatus", "Batendo em: "..best.Name)
+	return frame
 end
 
-function V.runSeaEvents()
-	if not live(S.autoSeaBeast) then return end
-	local found = nil
-	for _,m in ipairs(V.getMobs()) do
-		if tostring(m.Name):lower():find("sea beast",1,true) then found = m break end
+function H.renderTab(id)
+	if not H.tabs[id] then
+		id = "autoFarm"
 	end
-	if found then
-		local hr = found:FindFirstChild("HumanoidRootPart")
-		if hr then
-			V.tweenTo(hr.Position + Vector3.new(0,S.distanciaSeaBeast,3), S.velocidadeTween)
-			V.click(hr)
-			V.setStatus("seaBeastStatus", "Fera no mapa: "..found.Name)
-		end
-	else
-		V.setStatus("seaBeastStatus", "Fera: não está no mapa\nPróxima: ~21 min (1° do servidor)")
-	end
-	if live(S.autoMarineFort) then
-		local t = os.date("*t")
-		V.setStatus("marineFortStatus", string.format("MarineFort2: ABERTO — onda 1/6\nFecha em %02d:%02d\nBaús desta hora: ainda não", 23-t.hour, 59-t.min))
-	end
-end
-
-function V.runBoss()
-	if not live(S.autoBossBoard or S.autoBossRoom) then return end
-	local target = nil
-	for _,m in ipairs(V.getMobs()) do
-		local n = tostring(m.Name)
-		if n == S.chefes or n == S.chefeSala then target = m break end
-	end
-	if not target then
-		V.setStatus("bossBoardStatus", "Desligado\nChefes mortos na sessão: 0")
+	H.currentTab = id
+	if not H.content then
 		return
 	end
-	local hr = target:FindFirstChild("HumanoidRootPart")
-	if not hr then return end
-	if S.instaMirrorBoss then
-		pcall(function()
-			local remote = sv.Replicated:FindFirstChild("RemoteEvent") or sv.Replicated:FindFirstChild("Remotes")
-			if remote then remote:FireServer("MirrorTp") end
-		end)
+	for _, ch in ipairs(H.content:GetChildren()) do
+		ch:Destroy()
 	end
-	V.tweenTo(hr.Position + Vector3.new(0,3,2), S.velocidadeTween)
-	V.click(hr)
-	V.setStatus("bossRoomStatus", "Chefe: "..target.Name.." ("..S.dificuldadeBoss..")\nChave: 0/"..S.keysMaximas.."\nAgora: atacando")
-end
-
-return V
-
-end)();
-(function()
--- runtimes (parte 2) + ESP + aimbot + loop principal
-local sv = V.services
-local S = V.S
-local UI = V.UI
-
-local function live(v) return not V.paused and v end
-
-function V.runFruit()
-	if live(S.autoFruitFinder) then
-		local best, d = nil, math.huge
-		for _,m in ipairs(V.getMobs()) do
-			local n = tostring(m.Name):lower()
-			if n:find("fruit",1,true) then
-				local hr = m:FindFirstChild("HumanoidRootPart") or m:FindFirstChild("Part")
-				if hr then
-					local dist = (V.root().Position - hr.Position).Magnitude
-					if dist < d then best, d = m, dist end
-				end
-			end
-		end
-		if best then
-			local hr = best:FindFirstChild("HumanoidRootPart") or best:FindFirstChild("Part")
-			V.tweenTo(hr.Position + Vector3.new(0,2,0), S.velocidadeTween)
-			V.click(hr)
-			V.setStatus("fruitStatus", "Pegando: "..best.Name)
+	H.accentDynamic = {}
+	H.switchFills = {}
+	H.statusLinks = {}
+	local tab = H.tabs[id]
+	local colW = 319
+	local left = H.new("Frame", {
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(0, colW, 0, 10),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+	}, H.content)
+	local right = H.new("Frame", {
+		Position = UDim2.new(0, colW + 14, 0, 0),
+		Size = UDim2.new(0, colW, 0, 10),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+	}, H.content)
+	local ly, ry = 0, 0
+	for i, section in ipairs(tab.sections) do
+		local key = id .. ":" .. i
+		local h = H.sectionHeight(section, key)
+		local useLeft = ly <= ry
+		local target = useLeft and left or right
+		local frame = H.buildSection(section, key, colW, h, target)
+		frame.Position = UDim2.new(0, 0, 0, useLeft and ly or ry)
+		if useLeft then
+			ly = ly + h + 12
 		else
-			V.setStatus("fruitStatus", "Sem frutas no mapa")
+			ry = ry + h + 12
 		end
 	end
-	if live(S.autoEatFruits) then
+	left.Size = UDim2.new(0, colW, 0, math.max(ly, 10))
+	right.Size = UDim2.new(0, colW, 0, math.max(ry, 10))
+	H.content.CanvasSize = UDim2.new(0, 0, 0, math.max(ly, ry) + 10)
+	H.updateSidebarSelection()
+end
+
+function H.setLanguage(lang)
+	if not H.i18n[lang] then
+		return
+	end
+	H.lang = lang
+	H.searchBox.PlaceholderText = H.t("search")
+	H.buildSidebar()
+	H.renderTab(H.currentTab)
+	H.updateHud()
+	H.setStatus("infoUptime", H.uptime())
+	H.notify(H.t("lang"), H.accent)
+	H.saveConfig()
+end
+
+H.buildWindow()
+H.buildHUD()
+H.updateScale()
+H.updateHud()
+H.setStatus("infoPlayer", H.player.Name)
+H.setStatus("infoServer", tostring(game.JobId or "mobile"))
+H.setStatus("themeStatus", H.themeName)
+
+H.cache = { mobs = {}, bosses = {}, fruits = {}, chests = {}, sea = {}, npcs = {}, at = 0 }
+H.fps = 68
+H.ping = 12
+H.startedAt = os.clock()
+H.lastSell = 0
+H.lastQuest = 0
+H.lastFish = 0
+H.lastMarket = 0
+H.lastCraft = 0
+H.lastUpgrade = 0
+H.lastStats = 0
+H.lastSummon = 0
+H.lastKey = 0
+H.lastRanked = 0
+H.lastReady = 0
+H.lastAccept = 0
+H.lastStart = 0
+H.lastHaki = 0
+H.lastMaterial = 0
+H.lastHop = 0
+H.lastRoom = 0
+H.lastSword = 0
+H.lastMastery = 0
+H.lastFishPoint = 0
+
+function H.dot3(a, b)
+	return a.X * b.X + a.Y * b.Y + a.Z * b.Z
+end
+
+function H.instPos(inst)
+	if not inst then
+		return nil
+	end
+	local ok, pos = pcall(function()
+		if inst:IsA("Model") then
+			local p = inst.PrimaryPart or inst:FindFirstChild("HumanoidRootPart") or inst:FindFirstChildWhichIsA("BasePart")
+			return p and p.Position
+		elseif inst:IsA("BasePart") then
+			return inst.Position
+		elseif inst:IsA("Tool") then
+			local h = inst:FindFirstChild("Handle")
+			return h and h.Position
+		end
+		return nil
+	end)
+	return ok and pos or nil
+end
+
+function H.modelPart(model)
+	if not model then
+		return nil
+	end
+	local ok, part = pcall(function()
+		return model.PrimaryPart or model:FindFirstChild("HumanoidRootPart") or model:FindFirstChildWhichIsA("BasePart")
+	end)
+	return ok and part or nil
+end
+
+function H.getLeaderstats()
+	local out = { level = 0, money = 0, bounty = 0 }
+	local ok = pcall(function()
+		local ls = H.player:FindFirstChild("leaderstats")
+		if not ls then
+			return
+		end
+		for _, v in ipairs(ls:GetChildren()) do
+			local n = string.lower(v.Name)
+			if n == "level" or n == "lvl" then
+				out.level = tonumber(v.Value) or 0
+			elseif n == "money" or n == "cash" or n == "beli" or n == "coins" then
+				out.money = tonumber(v.Value) or 0
+			elseif n == "bounty" then
+				out.bounty = tonumber(v.Value) or 0
+			end
+		end
+	end)
+	if not ok then
+		return out
+	end
+	return out
+end
+
+function H.isFriend(p)
+	if p == H.player then
+		return true
+	end
+	local ok, friends = pcall(function()
+		return H.player:IsFriendsWith(p.UserId or 0)
+	end)
+	if ok and friends then
+		return true
+	end
+	local ok2, sameTeam = pcall(function()
+		return p.Team ~= nil and H.player.Team ~= nil and p.Team == H.player.Team
+	end)
+	return ok2 and sameTeam or false
+end
+
+function H.nearestPlayer(range, ignoreFriends)
+	local _, root = H.getChar()
+	if not root then
+		return nil
+	end
+	local best, bestD = nil, range
+	for _, p in ipairs(H.Players:GetPlayers()) do
+		if p ~= H.player and p.Character then
+			local r = p.Character:FindFirstChild("HumanoidRootPart")
+			local h = p.Character:FindFirstChildOfClass("Humanoid")
+			if r and h and h.Health > 0 then
+				if not (ignoreFriends and H.isFriend(p)) then
+					local d = H.dist(root.Position, r.Position)
+					if d < bestD then
+						best, bestD = p, d
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+function H.playerByName(name)
+	for _, p in ipairs(H.Players:GetPlayers()) do
+		if p.Name == name then
+			return p
+		end
+	end
+	return nil
+end
+
+function H.nearestFrom(list, range)
+	local _, root = H.getChar()
+	if not root then
+		return nil
+	end
+	local best, bestD = nil, range
+	for _, inst in ipairs(list or {}) do
+		local pos = H.instPos(inst)
+		if pos then
+			local d = H.dist(root.Position, pos)
+			if d < bestD then
+				best, bestD = inst, d
+			end
+		end
+	end
+	return best
+end
+
+function H.farmMobs()
+	local chosen = H.values.mob or "Todos"
+	if not H.flags.farmChosenMobs or chosen == "--" or chosen == "Todos" then
+		return H.cache.mobs
+	end
+	local out = {}
+	local needle = string.lower(chosen)
+	for _, model in ipairs(H.cache.mobs) do
+		if string.find(string.lower(model.Name), needle, 1, true) then
+			table.insert(out, model)
+		end
+	end
+	return out
+end
+
+function H.pickBoss()
+	local choice = H.values.bossChoice or "--"
+	if choice ~= "--" then
+		for _, model in ipairs(H.cache.bosses) do
+			if string.find(string.lower(model.Name), string.lower(choice), 1, true) then
+				return model
+			end
+		end
+	end
+	if H.flags.bossPriority and (H.values.bossOrder or "--") ~= "--" then
+		local order = H.values.bossOrder
+		for _, model in ipairs(H.cache.bosses) do
+			if string.find(string.lower(model.Name), string.lower(order), 1, true) then
+				return model
+			end
+		end
+	end
+	return H.nearestFrom(H.cache.bosses, 700)
+end
+
+function H.bestTool()
+	local backpack = H.player:FindFirstChild("Backpack")
+	if not backpack then
+		return nil
+	end
+	local best, bestScore = nil, 9999
+	for _, tool in ipairs(backpack:GetChildren()) do
+		if tool:IsA("Tool") then
+			local n = string.lower(tool.Name)
+			for i, weapon in ipairs(H.weaponList) do
+				if string.find(n, string.lower(weapon), 1, true) and i < bestScore then
+					best, bestScore = tool, i
+				end
+			end
+		end
+	end
+	return best
+end
+
+function H.serverHop(reason)
+	if os.clock() - (H.lastHop or 0) < 45 then
+		return
+	end
+	H.lastHop = os.clock()
+	H.notify("Server hop: " .. tostring(reason), H.colors.yellow)
+	pcall(function()
+		game:GetService("TeleportService"):Teleport(game.PlaceId)
+	end)
+end
+
+function H.teleportTo(pos)
+	if not pos then
+		return false
+	end
+	local _, root = H.getChar()
+	if not root then
+		return false
+	end
+	local ok = pcall(function()
+		root.CFrame = CFrame.new(pos + Vector3.new(0, 4, 0))
+	end)
+	return ok
+end
+
+function H.findModelByName(name)
+	if not name or name == "--" or name == "" then
+		return nil
+	end
+	local target = string.lower(name)
+	local ok, found = pcall(function()
+		local direct = workspace:FindFirstChild(name)
+		if direct then
+			return direct
+		end
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if (obj:IsA("Model") or obj:IsA("BasePart")) and string.find(string.lower(obj.Name), target, 1, true) then
+				return obj
+			end
+		end
+		return nil
+	end)
+	return ok and found or nil
+end
+
+function H.teleportIsland(name)
+	local model = H.findModelByName(name)
+	local pos = H.instPos(model)
+	if pos then
+		H.teleportTo(pos)
+		H.setStatus("tpStatus", "Teleportado: " .. tostring(name))
+		H.notify("Teleportado para " .. tostring(name), H.colors.green)
+	else
+		H.fire("teleport", name)
+		H.setStatus("tpStatus", "Pedido enviado: " .. tostring(name))
+		H.notify("Ilha não encontrada. Pedido enviado.", H.colors.yellow)
+	end
+end
+
+function H.teleportNpc(name)
+	local model = H.findModelByName(name)
+	local pos = H.instPos(model)
+	if pos then
+		H.teleportTo(pos)
+		H.setStatus("tpStatus", "NPC: " .. tostring(name))
+		H.notify("Teleportado ao NPC " .. tostring(name), H.colors.green)
+	else
+		H.fire("teleport", name)
+		H.notify("NPC não encontrado. Pedido enviado.", H.colors.yellow)
+	end
+end
+
+function H.teleportPlayer(name)
+	local p = H.playerByName(name)
+	if not p or not p.Character then
+		H.notify("Jogador não encontrado.", H.colors.red)
+		return
+	end
+	local r = p.Character:FindFirstChild("HumanoidRootPart")
+	if r then
+		H.teleportTo(r.Position)
+		H.setStatus("tpStatus", "Player: " .. p.Name)
+		H.notify("Teleportado ate " .. p.Name, H.colors.green)
+	end
+end
+
+function H.equipTool(keyword)
+	local char = H.player.Character
+	local backpack = H.player:FindFirstChild("Backpack")
+	if not char then
+		return nil
+	end
+	local function matches(tool)
+		if not keyword then
+			return true
+		end
+		return string.find(string.lower(tool.Name), string.lower(keyword), 1, true) ~= nil
+	end
+	if backpack then
+		for _, tool in ipairs(backpack:GetChildren()) do
+			if tool:IsA("Tool") and matches(tool) then
+				tool.Parent = char
+				return tool
+			end
+		end
+	end
+	for _, tool in ipairs(char:GetChildren()) do
+		if tool:IsA("Tool") and matches(tool) then
+			return tool
+		end
+	end
+	return nil
+end
+
+function H.equipWeapon(kind)
+	local map = {
+		["Espada"] = { "sword", "katana", "cutlass", "blade", "rapier", "glaive", "saber" },
+		["Arma"] = { "gun", "flintlock", "musket", "slingshot", "cyburst", "rifle" },
+		["Fruta"] = { "fruit", "devil" },
+		["Estilo de Luta"] = { "combat", "fist", "melee", "boxing" },
+	}
+	local list = map[kind] or map["Espada"]
+	local backpack = H.player:FindFirstChild("Backpack")
+	local char = H.player.Character
+	if not char then
+		return nil
+	end
+	if backpack then
+		for _, tool in ipairs(backpack:GetChildren()) do
+			if tool:IsA("Tool") then
+				local n = string.lower(tool.Name)
+				for _, key in ipairs(list) do
+					if string.find(n, key, 1, true) then
+						tool.Parent = char
+						return tool
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+function H.activateTool(keyword)
+	local char = H.player.Character
+	if not char then
+		return false
+	end
+	local tool = char:FindFirstChildOfClass("Tool")
+	if keyword and (not tool or not string.find(string.lower(tool.Name), string.lower(keyword), 1, true)) then
+		tool = H.equipTool(keyword)
+	end
+	if tool then
+		local ok = pcall(function()
+			tool:Activate()
+		end)
+		return ok
+	end
+	return false
+end
+
+function H.promptIn(model)
+	if not model then
+		return false
+	end
+	local ok = pcall(function()
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("ProximityPrompt") then
+				if fireproximityprompt then
+					fireproximityprompt(d)
+				else
+					d:InputHoldBegin()
+				end
+				return true
+			end
+		end
+	end)
+	return ok
+end
+
+function H.refreshCache()
+	local chars = {}
+	for _, p in ipairs(H.Players:GetPlayers()) do
+		if p.Character then
+			chars[p.Character] = true
+		end
+	end
+	local mobs, bosses, fruits, chests, sea, npcs = {}, {}, {}, {}, {}, {}
+	local count = 0
+	pcall(function()
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			count = count + 1
+			if count > 9000 then
+				break
+			end
+			local name = string.lower(obj.Name)
+			if obj:IsA("Model") and not chars[obj] then
+				local hum = obj:FindFirstChildOfClass("Humanoid")
+				if hum then
+					local isBoss = false
+					for _, b in ipairs(H.bossList) do
+						if string.find(name, string.lower(b), 1, true) then
+							isBoss = true
+							break
+						end
+					end
+					if isBoss then
+						table.insert(bosses, obj)
+					else
+						table.insert(mobs, obj)
+					end
+				end
+				if string.find(name, "fruit", 1, true) or string.find(name, "devil", 1, true) then
+					table.insert(fruits, obj)
+				end
+				if string.find(name, "chest", 1, true) or string.find(name, "bau", 1, true) then
+					table.insert(chests, obj)
+				end
+				if string.find(name, "sea beast", 1, true) or string.find(name, "kraken", 1, true) or string.find(name, "marine", 1, true) or string.find(name, "fort", 1, true) then
+					table.insert(sea, obj)
+				end
+				if string.find(name, "npc", 1, true) or string.find(name, "quest", 1, true) or string.find(name, "merchant", 1, true) or string.find(name, "blacksmith", 1, true) then
+					table.insert(npcs, obj)
+				end
+			elseif obj:IsA("Tool") then
+				if string.find(name, "fruit", 1, true) or string.find(name, "devil", 1, true) then
+					table.insert(fruits, obj)
+				end
+			end
+		end
+	end)
+	H.cache = { mobs = mobs, bosses = bosses, fruits = fruits, chests = chests, sea = sea, npcs = npcs, at = os.clock() }
+end
+
+function H.refreshCacheIfNeeded()
+	if os.clock() - (H.cache.at or 0) > 1 then
+		H.refreshCache()
+	end
+end
+
+function H.clearESP()
+	for model, data in pairs(H.espObjects or {}) do
 		pcall(function()
-			local h = V.hum()
-			if h then end
+			if data.hl then
+				data.hl:Destroy()
+			end
+			if data.gui then
+				data.gui:Destroy()
+			end
+		end)
+		H.espObjects[model] = nil
+	end
+end
+
+function H.espAdd(model, color, label)
+	if not model or H.espObjects[model] then
+		return false
+	end
+	local ok = pcall(function()
+		local hl = Instance.new("Highlight")
+		hl.Name = "LnESP"
+		hl.FillColor = color
+		hl.OutlineColor = color
+		hl.FillTransparency = 0.72
+		hl.OutlineTransparency = 0
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		hl.Parent = model
+		local gui = nil
+		local part = H.modelPart(model)
+		if part and H.flags.espNames then
+			local labelText = label or model.Name
+			local hum = model:FindFirstChildOfClass("Humanoid")
+			if H.flags.espHealth and hum then
+				labelText = labelText .. "  [" .. tostring(math.floor(hum.Health)) .. "]"
+			end
+			gui = Instance.new("BillboardGui")
+			gui.Name = "LnESPName"
+			gui.Adornee = part
+			gui.Size = UDim2.new(0, 160, 0, 30)
+			gui.StudsOffset = Vector3.new(0, 3, 0)
+			gui.AlwaysOnTop = true
+			gui.Parent = part
+			local txt = Instance.new("TextLabel")
+			txt.Size = UDim2.new(1, 0, 1, 0)
+			txt.BackgroundTransparency = 1
+			txt.Text = labelText
+			txt.TextColor3 = color
+			txt.TextSize = 12
+			txt.Font = Enum.Font.GothamBold
+			txt.TextStrokeTransparency = 0.4
+			txt.Parent = gui
+		end
+		H.espObjects[model] = { hl = hl, gui = gui }
+	end)
+	return ok
+end
+
+function H.refreshESP()
+	local any = H.flags.espPlayers or H.flags.espFruits or H.flags.espChests or H.flags.espBosses or H.flags.espSeaBeasts or H.flags.espNpcs
+	if not any then
+		H.clearESP()
+		H.setStatus("espStatus", "Desligado")
+		return
+	end
+	local colors = {
+		Roxo = Color3.fromRGB(168, 85, 247),
+		Vermelho = Color3.fromRGB(239, 68, 68),
+		Verde = Color3.fromRGB(34, 197, 94),
+		Azul = Color3.fromRGB(59, 130, 246),
+		Amarelo = Color3.fromRGB(250, 204, 21),
+	}
+	local color = colors[H.values.espColor] or colors.Roxo
+	local wanted = {}
+	if H.flags.espPlayers then
+		for _, p in ipairs(H.Players:GetPlayers()) do
+			if p ~= H.player and p.Character then
+				wanted[p.Character] = true
+				H.espAdd(p.Character, color, p.Name)
+			end
+		end
+	end
+	local groups = {
+		{ flag = H.flags.espFruits, list = H.cache.fruits },
+		{ flag = H.flags.espChests, list = H.cache.chests },
+		{ flag = H.flags.espBosses, list = H.cache.bosses },
+		{ flag = H.flags.espSeaBeasts, list = H.cache.sea },
+		{ flag = H.flags.espNpcs, list = H.cache.npcs },
+	}
+	for _, group in ipairs(groups) do
+		if group.flag then
+			for _, model in ipairs(group.list or {}) do
+				wanted[model] = true
+				H.espAdd(model, color, model.Name)
+			end
+		end
+	end
+	for model, data in pairs(H.espObjects) do
+		if not wanted[model] or not model.Parent then
+			pcall(function()
+				if data.hl then
+					data.hl:Destroy()
+				end
+				if data.gui then
+					data.gui:Destroy()
+				end
+			end)
+			H.espObjects[model] = nil
+		end
+	end
+	local n = 0
+	for _ in pairs(H.espObjects) do
+		n = n + 1
+	end
+	H.setStatus("espStatus", tostring(n) .. " alvo(s)")
+end
+
+function H.doCombat()
+	local char, root, hum = H.getChar()
+	if not char or not root then
+		return
+	end
+	local target, targetChar = nil, nil
+	if H.flags.autoAttackPvp or H.flags.aimbot then
+		local p = H.nearestPlayer(tonumber(H.values.pvpRange) or 60, H.flags.ignoreFriendsPvp or H.flags.teamCheck)
+		if p and p.Character then
+			target, targetChar = p, p.Character
+		end
+	end
+	if not target and H.flags.autoAttack then
+		targetChar = H.nearestFrom(H.cache.mobs, tonumber(H.values.combatRange) or 45)
+	end
+	if not targetChar then
+		H.setStatus("combatStatus", "Procurando alvo...")
+		return
+	end
+	local troot = targetChar:FindFirstChild("HumanoidRootPart") or H.modelPart(targetChar)
+	local thum = targetChar:FindFirstChildOfClass("Humanoid")
+	if not troot or (thum and thum.Health <= 0) then
+		return
+	end
+	H.equipWeapon(H.values.combatWeapon)
+	local d = H.dist(root.Position, troot.Position)
+	if d > 9 and hum and hum.MoveTo then
+		pcall(function()
+			hum:MoveTo(troot.Position)
 		end)
 	end
-end
-
-function V.runChest()
-	if live(S.autoCollectChests or S.autoTreasureHunt) then
-		local best, d = nil, math.huge
-		for _,o in ipairs(sv.Workspace:GetDescendants()) do
-			pcall(function()
-				local n = tostring(o.Name):lower()
-				if (o:IsA("Part") or o:IsA("Model")) and (n:find("chest",1,true) or n:find("baú",1,true) or n:find("bau",1,true)) then
-					local p = o:IsA("Model") and o:GetModelCFrame() or o.CFrame
-					local dist = (V.root().Position - p.Position).Magnitude
-					if dist < d then best, d = o, dist end
-				end
-			end)
+	H.activateTool()
+	if H.flags.autoSkillCombat and os.clock() - (H.lastSkill or 0) > 1.2 then
+		H.lastSkill = os.clock()
+		H.fire("skill", "Z")
+	end
+	if os.clock() - H.lastHaki > 5 then
+		H.lastHaki = os.clock()
+		if H.flags.autoHaki then
+			H.fire("haki")
 		end
-		if best then
-			local p = best:IsA("Model") and best:GetModelCFrame() or best.CFrame
-			V.tweenTo(p.Position + Vector3.new(0,2,0), S.velocidadeTween)
-			V.click(best)
-			V.setStatus("chestStatus", "Abrindo: "..best.Name)
+		if H.flags.autoBuso then
+			H.fire("buso")
+		end
+		if H.flags.autoObservation then
+			H.fire("observation")
 		end
 	end
+	H.setStatus("combatStatus", "Atacando: " .. tostring(targetChar.Name))
 end
 
-function V.runFishing()
-	if not live(S.autoPesca) then return end
-	local point = S.fishPoint or V.root().Position
-	if S.regiao ~= "Praia mais..." then
-		V.setStatus("fishSession", "Região: "..S.regiao)
+function H.doFarm()
+	local _, root, hum = H.getChar()
+	if not root then
+		return
 	end
-	if S.salvarPontoPesca then V.tweenTo(point, S.velocidadeTween) end
-	pcall(function()
-		local rod = V.char():FindFirstChildWhichIsA("Tool")
-		if rod and S.requiparArma then rod:Activate() end
-	end)
-	V.setStatus("fishSession", "Pescando... | Vendidos: 0 | Ouro: 0")
-end
-
-function V.runWeapons()
-	if not live(S.autoMastery or S.autoSword or S.autoFightingStyle or S.autoGun) then return end
-	V.setStatus("masteryStatus", "Meta: "..tostring(S.metaMastery).." | Armas: "..tostring(S.armasMastery))
-end
-
-function V.runCraft()
-	if not live(S.autoCraft or S.autoCraftSet) then return end
-	V.setStatus("craftStatus", "Item: "..tostring(S.itemCraft).." | Categoria: "..tostring(S.categoriaCraft))
-	V.setStatus("craftSetStatus", "Set: "..tostring(S.setCraft).." | Parar em "..tostring(S.pararSets).." sets")
-end
-
-function V.runPlayer()
-	if not V.paused then
-		local h = V.hum()
-		if h then
-			if live(S.walkspeed) and h.WalkSpeed ~= S.velocidade then h.WalkSpeed = S.velocidade end
-			if live(S.jumpPower) and h.JumpPower ~= S.forcaPulo then h.JumpPower = S.forcaPulo end
-		end
-	end
-	if live(S.autoStats) then
-		V.setStatus("playerStats", "Upar: "..tostring(S.uparStat))
-	end
-end
-
-function V.runConfig()
-	if S.removerEfeitos or S.qualidadeMinima then
-		for _,o in ipairs(sv.Workspace:GetDescendants()) do
-			pcall(function()
-				if o:IsA("ParticleEmitter") or o:IsA("Trail") or o:IsA("Beam") then o.Enabled = false end
-			end)
-		end
-	end
-	if S.ilhasLeves then
-		pcall(function() sv.Workspace.Terrain.WaterReflectance = 0 end)
-	end
-	pcall(function() sv.Lighting.GlobalShadows = not S.sombrasDesligadas end)
-end
-
-local espCache = {}
-local function makeLabel(obj, text, color)
-	local bill = Instance.new("BillboardGui", obj)
-	bill.Name = "LnHubESP"
-	bill.Size = UDim2.new(0,260,0,70)
-	bill.StudsOffset = Vector3.new(0,2.5,0)
-	bill.AlwaysOnTop = true
-	bill.MaxDistance = 2000
-	local lab = Instance.new("TextLabel", bill)
-	lab.Size = UDim2.new(1,0,1,0)
-	lab.BackgroundTransparency = 1
-	lab.Text = text
-	lab.TextColor3 = color or Color3.fromRGB(255,255,255)
-	lab.TextStrokeColor3 = Color3.fromRGB(0,0,0)
-	lab.TextStrokeTransparency = 0
-	lab.TextSize = 18
-	lab.Font = Enum.Font.GothamBold
-	return bill
-end
-local function espKind(name, s)
-	local n = tostring(name):lower()
-	if n:find("fruit",1,true) then return "◆ "..name.."\n"..V.fmt((V.root().Position - (s or Vector3.new())).Magnitude).." studs", V.C.yellow end
-	if n:find("chest",1,true) or n:find("baú",1,true) then return "▣ "..name, V.C.accent end
-	if n:find("beast",1,true) or n:find("mordrek",1,true) then return "☠ "..name, V.C.red end
-	return name, V.C.text
-end
-
-function V.runESP()
-	local wanted = S.espJogadores or S.espFrutas or S.espBaus or S.espColecionaveis or S.espChefes
-	for obj,bill in pairs(espCache) do
-		if not obj.Parent or not wanted then pcall(function() bill:Destroy() end) espCache[obj] = nil end
-	end
-	if not wanted or V.paused then return end
-	for _,p in ipairs(V.getPlayers()) do
-		if S.espJogadores and p.Character then
-			local hr = p.Character:FindFirstChild("HumanoidRootPart")
-			if hr and not espCache[hr] then
-				local extra = ""
-				if S.mostrarFruta then extra = " [Fruta]" end
-				if S.mostrarVida then
+	if H.flags.autoFarmPlayer then
+		local target
+		local mode = H.values.farmPlayerMode or "Bounty"
+		if mode == "Especifico" then
+			target = H.playerByName(H.values.farmPlayerTarget)
+		else
+			local best, bestD = nil, 9999
+			for _, p in ipairs(H.Players:GetPlayers()) do
+				if p ~= H.player and p.Character and not (H.flags.ignoreFriends and H.isFriend(p)) then
+					local r = p.Character:FindFirstChild("HumanoidRootPart")
 					local h = p.Character:FindFirstChildOfClass("Humanoid")
-					extra = extra.." "..math.floor(h and h.Health or 0).." HP"
+					local bounty = 0
+					pcall(function()
+						local ls = p:FindFirstChild("leaderstats")
+						local b = ls and ls:FindFirstChild("Bounty")
+						bounty = b and tonumber(b.Value) or 0
+					end)
+					if r and h and h.Health > 0 and bounty >= (tonumber(H.values.minBounty) or 0) then
+						local d = H.dist(root.Position, r.Position)
+						if d < bestD then
+							best, bestD = p, d
+						end
+					end
 				end
-				espCache[hr] = makeLabel(hr, p.Name..extra, V.C.green)
+			end
+			target = best
+		end
+		if target and target.Character then
+			local r = target.Character:FindFirstChild("HumanoidRootPart")
+			if r then
+				if hum and hum.MoveTo then
+					pcall(function()
+						hum:MoveTo(r.Position)
+					end)
+				end
+				H.activateTool()
+				H.setStatus("farmPlayerStatus", "Perseguindo: " .. target.Name)
+				return
+			end
+		end
+		H.setStatus("farmPlayerStatus", "Sem alvo valido")
+	end
+	if H.flags.autoQuestLevel and os.clock() - H.lastQuest > 6 then
+		H.lastQuest = os.clock()
+		H.fire("quest", "level")
+	end
+	if H.flags.autoSecretQuests and os.clock() - H.lastQuest > 9 then
+		H.lastQuest = os.clock()
+		H.fire("quest", "secret")
+	end
+	if H.flags.autoMaterial and (H.values.material or "--") ~= "--" and os.clock() - H.lastMaterial > 1.5 then
+		H.lastMaterial = os.clock()
+		local model = H.findModelByName(H.values.material)
+		if model then
+			local pos = H.instPos(model)
+			if pos and hum and hum.MoveTo then
+				pcall(function()
+					hum:MoveTo(pos)
+				end)
+			end
+			H.promptIn(model)
+			H.setStatus("materialStatus", "Coletando: " .. tostring(H.values.material))
+		else
+			H.setStatus("materialStatus", "Procurando " .. tostring(H.values.material) .. "...")
+		end
+	end
+	if H.flags.autoFarmFull or H.flags.autoFarmNoStory or H.flags.autoKaitun then
+		local mob = H.nearestFrom(H.farmMobs(), 120)
+		if mob then
+			local pos = H.instPos(mob)
+			if pos and hum and hum.MoveTo then
+				pcall(function()
+					hum:MoveTo(pos)
+				end)
+			end
+			H.activateTool()
+			H.setStatus("farmStatus", "Farmando: " .. mob.Name)
+		else
+			H.setStatus("farmStatus", "Procurando mobs...")
+			if H.flags.serverHopFarm then
+				H.serverHop("sem mobs")
 			end
 		end
 	end
-	for _,m in ipairs(V.getMobs()) do
-		local n = tostring(m.Name)
-		local ok = S.espChefes and (n:find("Wanted",1,true) or n:find("Mordrek",1,true) or n:find("Beast",1,true))
-		if (S.espFrutas and n:lower():find("fruit",1,true)) or ok then
-			local hr = m:FindFirstChild("HumanoidRootPart")
-			if hr and not espCache[hr] then
-				local txt, col = espKind(n, hr.Position)
-				espCache[hr] = makeLabel(hr, txt, col)
+end
+
+function H.doBoss()
+	if not (H.flags.autoBossBoard or H.flags.autoBossRoom) then
+		return
+	end
+	local _, root, hum = H.getChar()
+	if not root then
+		return
+	end
+	local boss = H.pickBoss()
+	if boss then
+		local pos = H.instPos(boss)
+		if pos then
+			if H.flags.useBoardTp or H.flags.instaMirrorTp then
+				H.teleportTo(pos)
+			elseif hum and hum.MoveTo then
+				pcall(function()
+					hum:MoveTo(pos)
+				end)
+			end
+			H.activateTool()
+			H.setStatus("bossBoardStatus", "Matando: " .. boss.Name)
+		end
+	else
+		H.setStatus("bossBoardStatus", "Nenhum chefe no mapa")
+		if H.flags.hopNoBoss then
+			H.serverHop("sem chefe")
+		end
+	end
+	if H.flags.autoGetQuest and os.clock() - H.lastQuest > 8 then
+		H.lastQuest = os.clock()
+		H.fire("quest", "boss")
+	end
+	if H.flags.summonMordrek and os.clock() - H.lastSummon > 15 then
+		H.lastSummon = os.clock()
+		H.fire("summon", "Mordrek")
+		H.notify("Invocando Mordrek...", H.accent)
+	end
+	if H.flags.autoGetKey and os.clock() - H.lastKey > 10 then
+		H.lastKey = os.clock()
+		H.fire("key")
+	end
+	if H.flags.autoReady and os.clock() - H.lastReady > 3 then
+		H.lastReady = os.clock()
+		H.fire("ready")
+	end
+	if H.flags.acceptInvite and os.clock() - H.lastAccept > 3 then
+		H.lastAccept = os.clock()
+		H.fire("accept")
+	end
+	if H.flags.autoStart and os.clock() - H.lastStart > 3 then
+		H.lastStart = os.clock()
+		H.fire("start")
+	end
+	H.setStatus("bossRoomStatus", "Sala: " .. tostring(H.values.bossRoomChoice or "--"))
+end
+
+function H.doFruit()
+	if not H.flags.autoFruitFinder then
+		return
+	end
+	local _, root, hum = H.getChar()
+	if not root then
+		return
+	end
+	local fruit = H.nearestFrom(H.cache.fruits, 700)
+	if fruit then
+		local pos = H.instPos(fruit)
+		if pos then
+			H.teleportTo(pos)
+			H.promptIn(fruit)
+			H.fire("pick")
+			if H.flags.autoStoreFruit then
+				H.fire("store")
+			end
+			H.setStatus("fruitStatus", "Pegando: " .. fruit.Name)
+		end
+	else
+		H.setStatus("fruitStatus", H.flags.hopNoFruit and "Sem fruta - hop" or "Procurando fruta...")
+		if H.flags.hopNoFruit then
+			H.serverHop("sem fruta")
+		end
+	end
+end
+
+function H.doChest()
+	if not H.flags.autoChest then
+		return
+	end
+	local _, root = H.getChar()
+	if not root then
+		return
+	end
+	local chest = H.nearestFrom(H.cache.chests, 400)
+	if chest then
+		local pos = H.instPos(chest)
+		if pos then
+			if H.dist(root.Position, pos) > 18 then
+				H.teleportTo(pos)
+			end
+			H.promptIn(chest)
+			if H.flags.autoHaggle then
+				H.fire("haggle")
+			end
+			if H.flags.autoSellChest then
+				H.fire("sell", "chest")
+			end
+			H.setStatus("chestStatus", "Abrindo: " .. chest.Name)
+		end
+	else
+		H.setStatus("chestStatus", "Nenhum bau proximo")
+	end
+end
+
+function H.doSea()
+	local sea = H.cache.sea or {}
+	if #sea > 0 then
+		local _, root = H.getChar()
+		local first, firstD = sea[1], 99999
+		for _, model in ipairs(sea) do
+			local pos = H.instPos(model)
+			if pos and root then
+				local d = H.dist(root.Position, pos)
+				if d < firstD then
+					first, firstD = model, d
+				end
+			end
+		end
+		H.setStatus("seaBeastStatus", "Ativo: " .. first.Name)
+		H.setStatus("marineFortStatus", "Ativo: " .. first.Name)
+		if H.flags.notifySeaBeast or H.flags.notifyMarineFort then
+			local key = first.Name
+			if not H.lastNotify[key] then
+				H.lastNotify[key] = true
+				H.notify("Evento maritimo: " .. key, H.accent)
+			end
+		end
+		if H.flags.autoSeaBeast or H.flags.autoMarineFort then
+			local _, root2, hum = H.getChar()
+			local pos = H.instPos(first)
+			if root2 and pos then
+				if H.flags.autoSeaBeast then
+					H.teleportTo(pos)
+				elseif hum and hum.MoveTo then
+					pcall(function()
+						hum:MoveTo(pos)
+					end)
+				end
+				H.activateTool()
+			end
+		end
+		if H.flags.storeEventFruit then
+			H.fire("store")
+		end
+	else
+		H.setStatus("seaBeastStatus", "Nenhum Sea Beast")
+		H.setStatus("marineFortStatus", "Forte fechado")
+		if H.flags.hopMarineFort then
+			H.serverHop("sem evento maritimo")
+		end
+	end
+end
+
+function H.fishPointPos()
+	local raw = H.values.fishPoint
+	if type(raw) ~= "string" or raw == "" then
+		return nil
+	end
+	local x, y, z = string.match(raw, "^([%-%d%.]+),([%-%d%.]+),([%-%d%.]+)$")
+	x, y, z = tonumber(x), tonumber(y), tonumber(z)
+	if not x or not y or not z then
+		return nil
+	end
+	return Vector3.new(x, y, z)
+end
+
+function H.doFishing()
+	if not H.flags.autoPesca then
+		return
+	end
+	local char, root = H.getChar()
+	if not char or not root then
+		return
+	end
+	if H.flags.pauseNearPlayers then
+		local near = H.nearestPlayer(tonumber(H.values.fishSafeDistance) or 40, false)
+		if near then
+			H.setStatus("fishStatus", "Pausado perto de " .. near.Name)
+			return
+		end
+	end
+	local point = H.fishPointPos()
+	if point and os.clock() - H.lastFishPoint > 6 then
+		H.lastFishPoint = os.clock()
+		if H.dist(root.Position, point) > 40 then
+			H.teleportTo(point)
+			H.setStatus("fishStatus", "Voltando ao ponto de pesca...")
+		end
+	end
+	if H.flags.requipRod then
+		H.equipTool("rod")
+	end
+	if os.clock() - H.lastFish > 2.5 then
+		H.lastFish = os.clock()
+		H.activateTool()
+		H.fire("fish")
+		if H.flags.autoMinigame then
+			H.fire("minigame")
+		end
+	end
+	H.setStatus("fishStatus", "Pescando em " .. tostring(H.values.fishRegion or "--"))
+end
+
+function H.doAutoSell()
+	if not H.flags.autoSell then
+		return
+	end
+	if os.clock() - H.lastSell < 10 then
+		return
+	end
+	H.lastSell = os.clock()
+	H.fire("sell", H.values.sellRarities, H.values.sellBlacklist)
+	H.setStatus("sellStatus", "Vendendo itens...")
+end
+
+function H.doMisc()
+	if H.flags.autoEquipBest then
+		local char = H.player.Character
+		if char then
+			local best = H.bestTool()
+			local equipped = char:FindFirstChildOfClass("Tool")
+			if best and (not equipped or best.Name ~= equipped.Name) then
+				best.Parent = char
+				H.setStatus("equipStatus", "Equipado: " .. best.Name)
+			elseif equipped then
+				H.setStatus("equipStatus", "Equipado: " .. equipped.Name)
+			else
+				H.setStatus("equipStatus", "Nenhuma arma encontrada")
+			end
+		end
+	end
+	if H.flags.bankWhenFull then
+		local backpack = H.player:FindFirstChild("Backpack")
+		if backpack and #backpack:GetChildren() > 80 then
+			H.fire("bank", H.values.bankWhat)
+			H.setStatus("bankStatus", "Guardando: " .. tostring(H.values.bankWhat))
+		end
+	end
+end
+
+function H.doKaitun()
+	if not H.flags.autoKaitun then
+		return
+	end
+	if H.flags.autoStats and os.clock() - H.lastStats > 5 then
+		H.lastStats = os.clock()
+		H.fire("stat", H.values.statFocus, tonumber(H.values.statAmount) or 1)
+	end
+	H.setStatus("kaitunStatus", "Kaitun ativo")
+end
+
+function H.doMarket()
+	if not H.flags.autoMarket then
+		return
+	end
+	if os.clock() - H.lastMarket < 10 then
+		return
+	end
+	H.lastMarket = os.clock()
+	H.fire("market", H.values.marketItem, tonumber(H.values.marketMin) or 0, tonumber(H.values.marketMax) or 0)
+	H.setStatus("marketStatus", "Monitorando mercado...")
+end
+
+function H.doRanked()
+	if not (H.flags.autoRanked or H.flags.autoQueue) then
+		return
+	end
+	if os.clock() - H.lastRanked < 8 then
+		return
+	end
+	H.lastRanked = os.clock()
+	H.fire("ranked", H.values.rankedMode)
+	H.fire("queue", H.values.rankedMode)
+	if H.flags.autoReadyRanked then
+		H.fire("ready")
+	end
+	H.setStatus("rankedStatus", "Na fila: " .. tostring(H.values.rankedMode))
+end
+
+function H.doCraft()
+	if H.flags.autoCraft and #H.craftQueue > 0 then
+		if os.clock() - H.lastCraft > 3 then
+			H.lastCraft = os.clock()
+			local item = table.remove(H.craftQueue, 1)
+			if item then
+				H.fire("craft", item.item, item.qty)
+				H.setStatus("craftStatus", "Craftando: " .. item.item)
+			end
+		end
+	end
+	if H.flags.autoUpgrade and os.clock() - H.lastUpgrade > 8 then
+		H.lastUpgrade = os.clock()
+		H.fire("upgrade", H.values.upgradePriority)
+		H.setStatus("upgradeStatus", "Upgrade: " .. tostring(H.values.upgradePriority))
+	end
+end
+
+function H.doFollow()
+	local name = H.values.playerTarget
+	if H.flags.followPlayer and name and name ~= "--" then
+		local p = H.playerByName(name)
+		if p and p.Character then
+			local r = p.Character:FindFirstChild("HumanoidRootPart")
+			local _, root, hum = H.getChar()
+			if r and root and hum and hum.MoveTo and H.dist(root.Position, r.Position) > 8 then
+				pcall(function()
+					hum:MoveTo(r.Position)
+				end)
+			end
+		end
+	end
+	if H.flags.spectatePlayer and name and name ~= "--" then
+		local p = H.playerByName(name)
+		local cam = workspace.CurrentCamera
+		if p and p.Character and cam then
+			local h = p.Character:FindFirstChildOfClass("Humanoid")
+			if h then
+				cam.CameraSubject = h
 			end
 		end
 	end
 end
 
-function V.runAimbot()
-	local on = (S.aimbotJogador or S.aimbotNPC) and not V.paused and not V.aimPaused
-	V.fovCircle.Visible = on and S.mostrarFOV
-	V.fovPoint.Visible = on and S.mostrarPontoPredict
-	if not on then V.setStatus("aimStatus", "Alvo: nenhum\nPing: 60 ms") return end
-	local target, d = nil, math.huge
-	local function check(m)
-		local hr = m:FindFirstChild("HumanoidRootPart")
-		if not hr then return end
-		local dist = (V.root().Position - hr.Position).Magnitude
-		if dist < d then target, d = hr, dist end
+function H.doSwordMastery()
+	if H.flags.autoSword and os.clock() - H.lastSword > 2 then
+		H.lastSword = os.clock()
+		local choice = H.values.swordChoice or "--"
+		local tool
+		if choice ~= "--" then
+			tool = H.equipTool(choice)
+		end
+		if not tool then
+			tool = H.equipWeapon("Espada")
+		end
+		if tool then
+			H.activateTool()
+			H.setStatus("swordStatus", "Usando: " .. tool.Name)
+		else
+			H.setStatus("swordStatus", "Nenhuma espada no inventario")
+		end
 	end
-	if S.aimbotJogador then for _,p in ipairs(V.getPlayers()) do if p.Character then check(p.Character) end end end
-	if S.aimbotNPC then for _,m in ipairs(V.getMobs()) do check(m) end end
-	if not target then V.setStatus("aimStatus", "Alvo: nenhum\nPing: 60 ms") return end
-	local cam = workspace.CurrentCamera
-	if cam and S.travarCamara then
-		pcall(function() cam.CFrame = CFrame.new(cam.CFrame.Position, target.Position) end)
+	if H.flags.autoMastery and os.clock() - H.lastMastery > 3 then
+		H.lastMastery = os.clock()
+		local choice = H.values.masteryWeapon or "--"
+		local tool
+		if choice ~= "--" then
+			tool = H.equipTool(choice)
+		else
+			tool = H.bestTool()
+			if tool and H.player.Character then
+				tool.Parent = H.player.Character
+			end
+		end
+		if tool then
+			H.activateTool()
+			H.setStatus("masteryStatus", "Treinando: " .. tool.Name .. " (meta " .. tostring(H.values.masteryGoal or "300") .. ")")
+		else
+			H.setStatus("masteryStatus", "Nenhuma arma para treinar")
+		end
 	end
-	local pos, vis = cam:WorldToScreenPoint(target.Position)
-	if vis then
-		V.fovPoint.Position = UDim2.new(0,pos.X,0,pos.Y)
-	end
-	V.setStatus("aimStatus", "Alvo: "..target.Parent.Name.."\nPing: 60 ms")
 end
 
-function V.runHUD()
-	local pill = V.pill
-	if pill and pill.Parent then
-		local ms = math.floor(((os.clock()*1000)%40)+25)
-		pill.Text = string.format("Ln HUB | %d FPS | %d ms | %s", V.fps or 60, ms, os.date("%H:%M"))
+function H.tickFeatures()
+	H.doCombat()
+	H.doFarm()
+	H.doBoss()
+	H.doFruit()
+	H.doChest()
+	H.doSea()
+	H.doFishing()
+	H.doAutoSell()
+	H.doMisc()
+	H.doKaitun()
+	H.doMarket()
+	H.doRanked()
+	H.doCraft()
+	H.doFollow()
+	H.doSwordMastery()
+	H.refreshESP()
+end
+
+function H.updatePill()
+	if not H.pillText then
+		return
 	end
-	if V.skull and V.skull.Parent and not V.menuOpen then
-		V.skull.Visible = true
+	local ping = H.ping or 12
+	H.pillText.Text = string.format("Ln HUB | %d FPS | %d ms", math.floor(H.fps or 68), math.floor(ping))
+end
+
+function H.onFlagChanged(id, value)
+	if id == "hideHud" then
+		H.updateHud()
+	elseif id == "autoSave" and value then
+		H.saveConfig()
+	elseif id == "aimbot" then
+		H.notify(value and "Aimbot ligado." or "Aimbot desligado.", value and H.colors.green or H.colors.red)
+	elseif id == "darkBg" and H.window then
+		H.window.BackgroundColor3 = value and H.colors.bg or Color3.fromRGB(30, 26, 40)
+	elseif id == "glow" and H.logoStroke then
+		H.logoStroke.Transparency = value and 0.1 or 1
 	end
 end
 
-function V.start()
-	V.buildHUD()
-	UI.build()
-	V.UI = UI
-	V.setTab = function(n) UI.setTab(n) end
+function H.onValueChanged(id, value)
+	if id == "uiScale" then
+		H.updateScale()
+	elseif id == "themeTransparency" and H.window then
+		local n = tonumber(value) or 0
+		if n < 0 then
+			n = 0
+		elseif n > 50 then
+			n = 50
+		end
+		H.window.BackgroundTransparency = n / 100
+	end
+end
 
-	task.spawn(function()
-		local t = 0
-		while true do
-			local dt = sv.Run.Heartbeat:Wait()
-			t = t + dt
-			V.fps = math.floor(1/math.max(dt,0.001))
-			if t > 0.25 then
-				t = 0
-				V.safe(V.runPlayer)
-				V.safe(V.runConfig)
-				V.safe(V.runESP)
-				V.safe(V.runAimbot)
-				V.safe(V.runHUD)
-				if not V.paused then
-					V.safe(V.runAutoFarm)
-					V.safe(V.runSeaEvents)
-					V.safe(V.runBoss)
-					V.safe(V.runFruit)
-					V.safe(V.runChest)
-					V.safe(V.runFishing)
-					V.safe(V.runWeapons)
-					V.safe(V.runCraft)
+function H.updateStatuses()
+	local char, root, hum = H.getChar()
+	local stats = H.getLeaderstats()
+	H.setStatus("infoPlayer", H.player.Name)
+	H.setStatus("infoLevel", tostring(stats.level))
+	H.setStatus("infoMoney", "$" .. H.fmtNum(stats.money))
+	H.setStatus("infoHealth", hum and (tostring(math.floor(hum.Health)) .. " / " .. tostring(math.floor(hum.MaxHealth or 100))) or "--")
+	H.setStatus("infoServer", tostring(game.JobId or "mobile"))
+	H.setStatus("infoExecutor", H.executorName())
+	H.setStatus("infoUptime", H.uptime())
+	H.setStatus("pName", H.player.Name)
+	H.setStatus("pLevel", tostring(stats.level))
+	H.setStatus("pMoney", "$" .. H.fmtNum(stats.money))
+	H.setStatus("pHealth", hum and tostring(math.floor(hum.Health)) or "--")
+	local fruit = "--"
+	if char then
+		for _, tool in ipairs(char:GetChildren()) do
+			if tool:IsA("Tool") and string.find(string.lower(tool.Name), "fruit", 1, true) then
+				fruit = tool.Name
+				break
+			end
+		end
+	end
+	H.setStatus("pFruit", fruit)
+	H.setStatus("infoFruit", fruit)
+	H.setStatus("fruitEquipped", fruit)
+	H.setStatus("themeStatus", H.themeName)
+	H.setStatus("rankedWins", H.rankedWins and tostring(H.rankedWins) or "0")
+	H.setStatus("rankedLosses", H.rankedLosses and tostring(H.rankedLosses) or "0")
+	H.setStatus("rankedRank", H.rankedRank or "--")
+	H.setStatus("setBônus", "3 peças: +5% | 6 peças: +12%")
+	H.setStatus("bossNow", #H.cache.bosses > 0 and (#H.cache.bosses .. " chefe(s) no mapa") or "Nenhum chefe")
+	H.setStatus("fruitStatus", #H.cache.fruits > 0 and (#H.cache.fruits .. " fruta(s) no mapa") or "Procurando fruta...")
+	H.setStatus("chestStatus", #H.cache.chests > 0 and (#H.cache.chests .. " bau(s) no mapa") or "Nenhum bau proximo")
+	H.setStatus("sellStatus", H.flags.autoSell and "Auto Sell ligado" or "Desligado")
+	H.setStatus("marketStatus", H.flags.autoMarket and "Monitorando mercado..." or "Desligado")
+	H.setStatus("fishStatus", H.flags.autoPesca and ("Pescando em " .. tostring(H.values.fishRegion or "--")) or "Desligado")
+	H.setStatus("kaitunStatus", H.flags.autoKaitun and "Kaitun ativo" or "Desligado")
+	H.setStatus("craftStatus", #H.craftQueue > 0 and ("Fila: " .. #H.craftQueue .. " item(ns)") or "Fila vazia")
+	H.setStatus("autoCraftStatus", H.flags.autoCraft and "Craftando..." or "Desligado")
+	H.setStatus("upgradeStatus", H.flags.autoUpgrade and "Upgrade ligado" or "Desligado")
+	H.setStatus("equipStatus", H.flags.autoEquipBest and "Auto Equip ligado" or "Desligado")
+	H.setStatus("bankStatus", H.flags.bankWhenFull and "Guardando quando encher" or "Desligado")
+	H.setStatus("rankedStatus", (H.flags.autoRanked or H.flags.autoQueue) and ("Na fila: " .. tostring(H.values.rankedMode)) or "Desligado")
+	H.setStatus("swordStatus", H.flags.autoSword and ("Usando: " .. tostring(H.values.swordChoice)) or "Desligado")
+	H.setStatus("masteryStatus", H.flags.autoMastery and ("Meta: " .. tostring(H.values.masteryGoal)) or "Desligado")
+	H.setStatus("bossBoardStatus", H.flags.autoBossBoard and "Procurando chefe..." or "Desligado")
+	H.setStatus("bossRoomStatus", H.flags.autoBossRoom and ("Sala: " .. tostring(H.values.bossRoomChoice)) or "Desligado")
+	H.setStatus("farmStatus", H.flags.autoFarmFull and "Auto Farm completo" or (H.flags.autoFarmNoStory and "Sem historia" or "Desligado"))
+	H.setStatus("secretStatus", H.flags.autoSecretQuests and "Auto Secret ligado" or "Desligado")
+	H.setStatus("materialStatus", H.flags.autoMaterial and ("Coletando: " .. tostring(H.values.material)) or "Desligado")
+	H.setStatus("farmPlayerStatus", H.flags.autoFarmPlayer and "Procurando player..." or "Desligado")
+	H.setStatus("pvpStatus", H.flags.aimbot and "Aimbot ligado" or "Desligado")
+	if H.running then
+		H.setStatus("tpStatus", "Pronto")
+	end
+	H.updateStatusLinks()
+end
+
+-- config salva
+if H.loadConfig() then
+	H.applyTheme(nil, H.themeName)
+	H.searchBox.PlaceholderText = H.t("search")
+	H.buildSidebar()
+	H.renderTab(H.currentTab)
+	H.updateScale()
+	H.updateHud()
+end
+
+H.updateStatuses()
+H.refreshCache()
+H.updatePill()
+H.updateHud()
+
+-- FPS + aimbot
+local frameCount, frameTime = 0, 0
+pcall(function()
+	H.RunService.RenderStepped:Connect(function(dt)
+		frameCount = frameCount + 1
+		frameTime = frameTime + (tonumber(dt) or 0.016)
+		if frameTime >= 1 then
+			H.fps = math.floor(frameCount / frameTime)
+			frameCount, frameTime = 0, 0
+		end
+		if H.running and H.flags.aimbot then
+			local p = H.nearestPlayer(tonumber(H.values.aimFov) or 120, H.flags.ignoreFriendsPvp)
+			if p and p.Character then
+				local target = p.Character:FindFirstChild("HumanoidRootPart")
+				local cam = workspace.CurrentCamera
+				if target and cam and CFrame.lookAt then
+					local pos = target.Position
+					local pred = tonumber(H.values.prediction) or 0
+					if pred > 0 then
+						local vel = target.AssemblyLinearVelocity
+						if vel then
+							pos = pos + vel * pred
+						end
+					end
+					pcall(function()
+						cam.CFrame = CFrame.lookAt(cam.CFrame.Position, pos)
+					end)
 				end
 			end
 		end
 	end)
+end)
 
-	V.notify("Ln HUB", "Script carregado. Renuncia / reconecte-se para trocar de servidor.")
-end
+-- ping real quando o executor permite
+task.spawn(function()
+	while true do
+		task.wait(2)
+		pcall(function()
+			local stats = game:GetService("Stats")
+			local net = stats and stats.Network
+			local item = net and net.ServerStatsItem and net.ServerStatsItem["Data Ping"]
+			if item then
+				H.ping = item:GetValue()
+			end
+		end)
+	end
+end)
 
-V.start()
-return V
+-- loop principal
+task.spawn(function()
+	while true do
+		task.wait(0.35)
+		pcall(function()
+			H.updateScale()
+			H.updatePill()
+			H.updateStatuses()
+			if H.running then
+				H.refreshCacheIfNeeded()
+				H.tickFeatures()
+			end
+			H.updateHud()
+			H.updateStatusLinks()
+		end)
+	end
+end)
 
-end)();
+H.setStatus("tpStatus", "Pronto")
+H.notify("Ln HUB V1.22 carregado. Bora!", H.accent)
+
