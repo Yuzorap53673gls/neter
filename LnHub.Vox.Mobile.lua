@@ -1,11 +1,11 @@
 --[[
-	Ln HUB | Vox Seas | V1.22
+	Ln HUB | Vox Seas | V1.23
 	Mobile build (Delta)
-	UI e funções reconstruidas a partir do video novo.
+	Story Mode completo (Solmar 1-4, Forbidden 1-5, Circus Town 1) + mapa do mundo.
 ]]
 
 local H = {}
-H.version = "V1.22"
+H.version = "V1.23"
 H.build = "2026.11.30"
 
 local Players = game:GetService("Players")
@@ -346,18 +346,18 @@ H.i18n = {
 
 H.catNames = {
 	en = {
-		changelog = "Changelog", infos = "Infos", kaitun = "Kaitun", autoFarm = "Auto Farm",
+		changelog = "Changelog", infos = "Infos", story = "Story", kaitun = "Kaitun", autoFarm = "Auto Farm",
 		combate = "Combat", pvp = "PvP", seaEvents = "Sea Events", boss = "Boss", fruit = "Fruit",
 		chest = "Chest", pesca = "Fishing", weapons = "Weapons", craft = "Craft & Upgrade",
-		teleport = "Teleport", market = "Market", autoSell = "Auto Sell", misc = "Misc",
+		teleport = "Teleport", mapa = "Map", market = "Market", autoSell = "Auto Sell", misc = "Misc",
 		player = "Player", esp = "ESP", ranked = "Ranked", priorities = "Priorities",
 		config = "Config", theme = "Theme", discord = "Discord", languages = "Languages",
 	},
 	es = {
-		changelog = "Changelog", infos = "Infos", kaitun = "Kaitun", autoFarm = "Auto Farm",
+		changelog = "Changelog", infos = "Infos", story = "Historia", kaitun = "Kaitun", autoFarm = "Auto Farm",
 		combate = "Combate", pvp = "PvP", seaEvents = "Eventos Mar", boss = "Jefes", fruit = "Frutas",
 		chest = "Cofres", pesca = "Pesca", weapons = "Armas", craft = "Craft y Mejora",
-		teleport = "Teletransporte", market = "Mercado", autoSell = "Auto Venta", misc = "Extras",
+		teleport = "Teletransporte", mapa = "Mapa", market = "Mercado", autoSell = "Auto Venta", misc = "Extras",
 		player = "Jugador", esp = "ESP", ranked = "Ranked", priorities = "Prioridades",
 		config = "Config", theme = "Tema", discord = "Discord", languages = "Idiomas",
 	},
@@ -460,10 +460,31 @@ H.weaponList = {
 }
 
 H.islandList = {
-	"Circus Town", "Forbidden Island", "Frost Island", "Golden Dunes", "Harbor Island",
-	"Kraken's rest", "MarineFord (Bastion Reach)", "Neruvia", "Rustfall", "Shark Park",
-	"Skull Island", "Solmar Island", "Valoria Island", "Volcano Island",
-	"Wandering Bastille", "Windhaven",
+	"Bastion Reach", "Circus Town", "Forbidden Island", "Frost Island", "Golden Dunes",
+	"Harbor Island", "Ilha da Caverna", "Kraken's rest", "Neruvia", "Prison",
+	"Rustfall", "Shark Park", "Skull Island", "Solmar Island", "Valoria Island",
+	"Volcano Island", "Wandering Bastille", "Windhaven",
+}
+
+-- Posicoes normalizadas (0-1) do mapa do mundo mostrado no video.
+-- lx/ly = deslocamento do rotulo em pixels a partir do ponto.
+H.worldMapPoints = {
+	{ name = "Bastion Reach", x = 0.228, y = 0.208, lx = -24, ly = 10 },
+	{ name = "Circus Town", x = 0.375, y = 0.252, lx = -20, ly = 10 },
+	{ name = "Valoria Island", x = 0.509, y = 0.258, lx = 8, ly = 10 },
+	{ name = "Wandering Bastille", x = 0.455, y = 0.359, lx = -34, ly = -18 },
+	{ name = "Ilha Proibida", x = 0.585, y = 0.353, lx = -24, ly = 10 },
+	{ name = "Frost Island", x = 0.219, y = 0.428, lx = -16, ly = 10 },
+	{ name = "Solmar Island", x = 0.493, y = 0.460, lx = -18, ly = -18 },
+	{ name = "Prison", x = 0.656, y = 0.479, lx = 10, ly = -6 },
+	{ name = "Harbor Island", x = 0.578, y = 0.523, lx = -18, ly = 10 },
+	{ name = "Ilha da Caverna", x = 0.386, y = 0.529, lx = -26, ly = 10 },
+	{ name = "Kraken's rest", x = 0.727, y = 0.491, lx = 8, ly = 2 },
+	{ name = "Shark Park", x = 0.508, y = 0.598, lx = -18, ly = 10 },
+	{ name = "Volcano Island", x = 0.252, y = 0.655, lx = -20, ly = 10 },
+	{ name = "Rustfall", x = 0.593, y = 0.655, lx = -12, ly = 10 },
+	{ name = "Golden Dunes", x = 0.386, y = 0.718, lx = -22, ly = 10 },
+	{ name = "Neruvia", x = 0.605, y = 0.170, lx = -12, ly = 10 },
 }
 
 H.rarityList = { "Common", "Uncommon", "Rare", "Epic", "Legendary" }
@@ -474,6 +495,12 @@ H.tabs.changelog = {
 	name = "Changelog",
 	icon = "◷",
 	sections = {
+		{ title = "V1.23", icon = "✦", rows = {
+			{ type = "label", label = "Story Mode completo", desc = "Solmar 1-4, Ilha Proibida 1-5 e Circus Town 1, com leitura do tracker, NPC, combate, coleta, diálogo e viagem." },
+			{ type = "label", label = "Mapa do mundo", desc = "Mapa clicável com as 16 ilhas e teleporte por ilha." },
+			{ type = "label", label = "Rotas e ritmo", desc = "Escolha a rota, a velocidade e reinicie ou pule etapas quando precisar." },
+			{ type = "label", label = "Mobile", desc = "Tudo continua no build Delta, sem versão PC e sem scripts antigos." },
+		}},
 		{ title = "V1.22", icon = "✦", rows = {
 			{ type = "label", label = "Novo visual Vox Seas", desc = "Menu reconstruído do zero, tema escuro com destaque roxo, duas colunas e busca." },
 			{ type = "label", label = "Combate e PvP", desc = "Aimbot, auto ataque, auto skill, dodge e prioridade de alvo." },
@@ -1170,9 +1197,64 @@ H.tabs.languages = {
 	},
 }
 
+H.tabs.story = {
+	name = "História",
+	icon = "❖",
+	sections = {
+		{ title = "Story Mode", icon = "❖", rows = {
+			{ type = "toggle", id = "autoStory", label = "Auto Story completo", desc = "Solmar 1-4, Ilha Proibida 1-5 e Circus Town 1, etapa por etapa." },
+			{ type = "dropdown", id = "storyRoute", label = "Rota", options = { "Rota completa", "Solmar 1-4", "Ilha Proibida 1-5", "Circus Town 1" }, default = "Rota completa" },
+			{ type = "dropdown", id = "storySpeed", label = "Ritmo", options = { "Normal", "Rápido", "Turbo" }, default = "Rápido" },
+			{ type = "toggle", id = "storyTravel", label = "Teleportar até objetivos", desc = "Vai até NPC, marcador, coleta e barco.", default = true },
+			{ type = "toggle", id = "storyCombat", label = "Lutar pelas etapas", default = true },
+			{ type = "toggle", id = "storyDialogue", label = "Avançar diálogos", desc = "Clica em Continuar/Sim/Aceitar quando aparecer.", default = true },
+			{ type = "status", id = "storyStatus", label = "Status" },
+			{ type = "status", id = "storyIsland", label = "Ilha / capítulo" },
+			{ type = "status", id = "storyStep", label = "Etapa atual" },
+		}},
+		{ title = "Controles", icon = "⚙", rows = {
+			{ type = "button", id = "storySkip", label = "Pular etapa atual", desc = "Força a próxima etapa por 20 segundos.", onClick = function()
+				H.storySkip()
+			end },
+			{ type = "button", id = "storyNextChapter", label = "Próximo capítulo", desc = "Vai para a primeira etapa do próximo capítulo.", onClick = function()
+				H.storyNextChapter()
+			end },
+			{ type = "button", id = "storyReset", label = "Reiniciar rota", desc = "Volta para a primeira etapa da rota escolhida.", onClick = function()
+				H.storyReset()
+			end },
+		}},
+		{ title = "Rota coberta", icon = "⌖", rows = {
+			{ type = "label", label = "Solmar Island 1-4", desc = "6 + 7 + 7 + 12 etapas" },
+			{ type = "label", label = "Forbidden Island 1-5", desc = "8 + 4 + 11 + 4 + 4 etapas" },
+			{ type = "label", label = "Circus Town 1", desc = "7 etapas, incluindo o henchman e a entrega dos documentos." },
+		}},
+	},
+}
+
+H.tabs.mapa = {
+	name = "Mapa",
+	icon = "⌖",
+	sections = {
+		{ title = "Mapa do mundo", icon = "⌖", rows = {
+			{ type = "worldmap", id = "worldMap" },
+			{ type = "status", id = "mapStatus", label = "Ilha selecionada" },
+			{ type = "toggle", id = "mapTapTp", label = "Teleportar ao tocar", desc = "Tocar numa ilha do mapa já teleporta.", default = true },
+		}},
+		{ title = "Teleporte por ilha", icon = "➤", rows = {
+			{ type = "dropdown", id = "mapIsland", label = "Ilha", options = H.islandList, default = "Harbor Island" },
+			{ type = "button", id = "mapTeleport", label = "Teleportar pra ilha", onClick = function()
+				H.mapTeleport(H.values.mapIsland)
+			end },
+		}},
+		{ title = "Ilhas do mapa", icon = "⚑", rows = {
+			{ type = "label", label = "16 ilhas", desc = "Bastion Reach, Circus Town, Valoria, Wandering Bastille, Ilha Proibida, Frost, Solmar, Prison, Harbor, Caverna, Shark Park, Rustfall, Volcano, Golden Dunes, Neruvia e Kraken's rest." },
+		}},
+	},
+}
+
 H.tabOrder = {
-	"changelog", "infos", "kaitun", "autoFarm", "combate", "pvp", "seaEvents", "boss",
-	"fruit", "chest", "pesca", "weapons", "craft", "teleport", "market", "autoSell",
+	"changelog", "infos", "story", "kaitun", "autoFarm", "combate", "pvp", "seaEvents", "boss",
+	"fruit", "chest", "pesca", "weapons", "craft", "teleport", "mapa", "market", "autoSell",
 	"misc", "player", "esp", "ranked", "priorities", "config", "theme", "discord", "languages",
 }
 
@@ -1190,7 +1272,7 @@ for _, tabId in ipairs(H.tabOrder) do
 	end
 end
 
-H.statusText.discordVersion = "V1.22"
+H.statusText.discordVersion = "V1.23"
 H.statusText.discordDev = "Ln Hub"
 H.statusText.discordBuild = H.build
 H.statusText.themeStatus = "Roxo"
@@ -1267,7 +1349,7 @@ function H.buildWindow()
 		H.closeMenu()
 	end)
 	H.dot(header, 42, Color3.fromRGB(254, 188, 46), function()
-		H.notify("Ln HUB V1.22", H.accent)
+		H.notify("Ln HUB V1.23", H.accent)
 	end)
 	H.dot(header, 64, Color3.fromRGB(40, 200, 64), function()
 		H.notify("Tudo pronto. Bora farmar!", H.colors.green)
@@ -1333,7 +1415,7 @@ function H.buildWindow()
 	H.new("TextLabel", {
 		Size = UDim2.new(1, 0, 1, 0),
 		BackgroundTransparency = 1,
-		Text = "V1.22",
+		Text = "V1.23",
 		TextColor3 = Color3.fromRGB(255, 255, 255),
 		TextSize = 12,
 		Font = Enum.Font.GothamBold,
@@ -1619,6 +1701,8 @@ function H.rowHeight(row)
 		return 26 + lines * 16 + 8
 	elseif row.type == "colors" then
 		return 84
+	elseif row.type == "worldmap" then
+		return 232
 	elseif row.type == "toggle" then
 		local lines = row.desc and (1 + math.floor(#row.desc / 34)) or 1
 		return 24 + lines * 16 + (row.desc and 14 or 6)
@@ -2085,6 +2169,106 @@ function H.buildRow(parent, row, y, width)
 				row.onClick()
 			end
 		end)
+	elseif row.type == "worldmap" then
+		local canvasW = width - 28
+		local canvasH = 190
+		local canvas = H.new("TextButton", {
+			Position = UDim2.new(0, 14, 0, 6),
+			Size = UDim2.new(0, canvasW, 0, canvasH),
+			BackgroundColor3 = Color3.fromRGB(10, 38, 64),
+			BorderSizePixel = 0,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 4,
+		}, holder)
+		H.corner(canvas, 10)
+		H.stroke(canvas, H.colors.line, 1, 0.15)
+		for i = 1, 5 do
+			H.new("Frame", {
+				Position = UDim2.new(i / 6, 0, 0, 0),
+				Size = UDim2.new(0, 1, 1, 0),
+				BackgroundColor3 = Color3.fromRGB(34, 76, 112),
+				BackgroundTransparency = 0.6,
+				BorderSizePixel = 0,
+				ZIndex = 5,
+			}, canvas)
+		end
+		for i = 1, 3 do
+			H.new("Frame", {
+				Position = UDim2.new(0, 0, i / 4, 0),
+				Size = UDim2.new(1, 0, 0, 1),
+				BackgroundColor3 = Color3.fromRGB(34, 76, 112),
+				BackgroundTransparency = 0.6,
+				BorderSizePixel = 0,
+				ZIndex = 5,
+			}, canvas)
+		end
+		H.new("TextLabel", {
+			Position = UDim2.new(0, 10, 0, 5),
+			Size = UDim2.new(0, 140, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "MAPA DO MUNDO",
+			TextColor3 = H.colors.muted,
+			TextSize = 10,
+			Font = Enum.Font.GothamBold,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 6,
+		}, canvas)
+		H.new("TextLabel", {
+			Position = UDim2.new(1, -26, 0, 5),
+			Size = UDim2.new(0, 16, 0, 14),
+			BackgroundTransparency = 1,
+			Text = "N",
+			TextColor3 = H.colors.muted,
+			TextSize = 10,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 6,
+		}, canvas)
+		for _, point in ipairs(H.worldMapPoints or {}) do
+			local px = math.floor(point.x * (canvasW - 18)) + 9
+			local py = math.floor(point.y * (canvasH - 24)) + 18
+			local selected = (H.selectedMapIsland == point.name)
+			local dot = H.new("TextButton", {
+				Position = UDim2.new(0, px - 5, 0, py - 5),
+				Size = UDim2.new(0, 10, 0, 10),
+				BackgroundColor3 = selected and H.accent or Color3.fromRGB(232, 202, 140),
+				BorderSizePixel = 0,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 7,
+			}, canvas)
+			H.corner(dot, 5)
+			if selected then
+				H.stroke(dot, Color3.fromRGB(255, 255, 255), 2, 0)
+			end
+			local label = H.new("TextLabel", {
+				Position = UDim2.new(0, px + (point.lx or -20), 0, py + (point.ly or 10)),
+				Size = UDim2.new(0, #point.name * 5 + 10, 0, 12),
+				BackgroundTransparency = 1,
+				Text = point.name,
+				TextColor3 = selected and H.accent or H.colors.muted,
+				TextSize = 9,
+				Font = Enum.Font.GothamMedium,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 6,
+			}, canvas)
+			dot.MouseButton1Click:Connect(function()
+				H.selectMapIsland(point.name, true)
+				label.TextColor3 = H.accent
+			end)
+		end
+		H.new("TextLabel", {
+			Position = UDim2.new(0, 14, 0, 200),
+			Size = UDim2.new(1, -28, 0, 16),
+			BackgroundTransparency = 1,
+			Text = "Toque numa ilha para selecionar e teleportar.",
+			TextColor3 = H.colors.muted,
+			TextSize = 10,
+			Font = Enum.Font.Gotham,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 4,
+		}, holder)
 	elseif row.type == "label" then
 		H.new("TextLabel", {
 			Position = UDim2.new(0, 14, 0, 10),
@@ -2674,7 +2858,8 @@ function H.promptIn(model)
 	if not model then
 		return false
 	end
-	local ok = pcall(function()
+	local fired = false
+	pcall(function()
 		for _, d in ipairs(model:GetDescendants()) do
 			if d:IsA("ProximityPrompt") then
 				if fireproximityprompt then
@@ -2682,11 +2867,12 @@ function H.promptIn(model)
 				else
 					d:InputHoldBegin()
 				end
-				return true
+				fired = true
+				break
 			end
 		end
 	end)
-	return ok
+	return fired
 end
 
 function H.refreshCache()
@@ -3379,6 +3565,10 @@ function H.doSwordMastery()
 end
 
 function H.tickFeatures()
+	if H.doStory and H.doStory() then
+		H.refreshESP()
+		return
+	end
 	H.doCombat()
 	H.doFarm()
 	H.doBoss()
@@ -3416,6 +3606,18 @@ function H.onFlagChanged(id, value)
 		H.window.BackgroundColor3 = value and H.colors.bg or Color3.fromRGB(30, 26, 40)
 	elseif id == "glow" and H.logoStroke then
 		H.logoStroke.Transparency = value and 0.1 or 1
+	elseif id == "autoStory" then
+		if H.story then
+			local wasDone = H.story.done
+			H.story.done = false
+			if wasDone and H.storyInit then
+				H.storyInit()
+			end
+			H.story.lastAction = 0
+			H.story.actionStarted = os.clock()
+			H.story.ignoreTrackerUntil = 0
+		end
+		H.notify(value and "Story Mode ligado." or "Story Mode desligado.", value and H.colors.green or H.colors.red)
 	end
 end
 
@@ -3430,6 +3632,24 @@ function H.onValueChanged(id, value)
 			n = 50
 		end
 		H.window.BackgroundTransparency = n / 100
+	elseif id == "mapIsland" then
+		if H.selectMapIsland then
+			H.selectMapIsland(value, false)
+		end
+	elseif id == "storyRoute" and H.story then
+		H.story.done = false
+		H.story.routeIndex = H.storyRangeStart()
+		H.story.stepIndex = 1
+		H.story.total = nil
+		H.story.objective = nil
+		H.story.actionDoneAt = nil
+		H.story.fallbackAt = nil
+		H.story.skipLock = nil
+		H.story.chapterLock = nil
+		H.story.ignoreTrackerUntil = os.clock() + 5
+		if H.storyOnStepChanged then
+			H.storyOnStepChanged()
+		end
 	end
 end
 
@@ -3486,6 +3706,9 @@ function H.updateStatuses()
 	H.setStatus("materialStatus", H.flags.autoMaterial and ("Coletando: " .. tostring(H.values.material)) or "Desligado")
 	H.setStatus("farmPlayerStatus", H.flags.autoFarmPlayer and "Procurando player..." or "Desligado")
 	H.setStatus("pvpStatus", H.flags.aimbot and "Aimbot ligado" or "Desligado")
+	if H.updateStoryStatus then
+		H.updateStoryStatus()
+	end
 	if H.running then
 		H.setStatus("tpStatus", "Pronto")
 	end
@@ -3574,5 +3797,1904 @@ task.spawn(function()
 end)
 
 H.setStatus("tpStatus", "Pronto")
-H.notify("Ln HUB V1.22 carregado. Bora!", H.accent)
+H.notify("Ln HUB V1.23 carregado. Story Mode e mapa prontos!", H.accent)
+
+--[[
+	Ln HUB | Vox Seas | V1.23
+	Story Mode: Solmar Island 1-4, Forbidden Island 1-5 e Circus Town 1.
+	O tracker do jogo manda; a rota abaixo serve de fallback e de display.
+	Mapa do mundo com as ilhas do video e teleporte.
+]]
+
+H.story = {
+	routeIndex = 1,
+	stepIndex = 1,
+	total = 6,
+	objective = "Talk to the Village Chief",
+	act = "idle",
+	lastAction = 0,
+	lastTrackerScan = 0,
+	tracker = nil,
+	trackerObj = nil,
+	lastKey = "",
+	lastNotify = 0,
+	lastSkill = 0,
+	lastRemote = 0,
+	lastDialogue = 0,
+	lastTp = 0,
+	lastTouch = 0,
+	anchors = {},
+	done = false,
+	ignoreTrackerUntil = 0,
+}
+H.selectedMapIsland = "Harbor Island"
+
+H.storyIslandOrder = { "Solmar Island", "Forbidden Island", "Circus Town" }
+
+H.storyRoute = {
+	{ island = "Solmar Island", chapter = 1, title = "Solmar 1", steps = {
+		"Talk to the Village Chief",
+		"Talk to the Supplies Lady",
+		"Deliver the Supplies",
+		"The Runaway Chicken",
+		"Ask the Marines for Help",
+		"An Old Acquaintance",
+	} },
+	{ island = "Solmar Island", chapter = 2, title = "Solmar 2", steps = {
+		"Go to the marked spot",
+		"Defeat the bandits",
+		"Listen in on the bandits' plan",
+		"Get out without being spotted",
+		"Defeat the bandits",
+		"Examine what the bandits left...",
+		"Return to Vasco",
+	} },
+	{ island = "Solmar Island", chapter = 3, title = "Solmar 3", steps = {
+		"Help Vasco",
+		"Defeat the bandits",
+		"Talk to Vasco",
+		"Face the Corrupt Marines",
+		"Talk to Vasco again",
+		"Sabotage the Fireworks Crates",
+		"Return to the Village Chief",
+	} },
+	{ island = "Solmar Island", chapter = 4, title = "Solmar 4", steps = {
+		"The Festival Begins",
+		"Check the Outskirts",
+		"The First Bandits",
+		"Go After the Bandit Boss",
+		"Enter the Hut",
+		"The Bandit Boss",
+		"Defeat the Corrupt Marines",
+		"The Marines Step In",
+		"Return to the Festival",
+		"Enjoy the Festival",
+		"The End of the Festival",
+		"What Comes Next",
+	} },
+	{ island = "Forbidden Island", chapter = 1, title = "Forbidden 1", steps = {
+		"Set Sail",
+		"The Crying Girl",
+		"The Crossing",
+		"Supplies for the Crossing",
+		"The Cursed Coast",
+		"Cursed Blood",
+		"The Infected Brother",
+		"The Hunter's Hope",
+	} },
+	{ island = "Forbidden Island", chapter = 2, title = "Forbidden 2", steps = {
+		"Through the Pack",
+		"Cursed Blood",
+		"The Infected Brother",
+		"The Hunter's Hope",
+	} },
+	{ island = "Forbidden Island", chapter = 3, title = "Forbidden 3", steps = {
+		"The Elder's Lair",
+		"The Bait",
+		"Back to Darius",
+		"The Nine Runes",
+		"The Broken Seal",
+		"The Elder Wolf",
+		"The Essence",
+		"The Witch's Craft",
+		"Herbs for the Cure",
+		"The Antidote",
+		"At Last, the Cure",
+	} },
+	{ island = "Forbidden Island", chapter = 4, title = "Forbidden 4", steps = {
+		"The Brother's Story",
+		"Where It Grows",
+		"The Old Guardian",
+		"The Sacred Flower",
+	} },
+	{ island = "Forbidden Island", chapter = 5, title = "Forbidden 5", steps = {
+		"Good News",
+		"A Debt of Gratitude",
+		"Heading Home",
+		"A Mother Saved",
+	} },
+	{ island = "Circus Town", chapter = 1, title = "Circus Town 1", steps = {
+		"Urgent News",
+		"Bound for Circus Town",
+		"Voices of the Town",
+		"The Mayor",
+		"Lost Documents",
+		"Jester's Henchman",
+		"Return the Documents",
+	} },
+}
+
+H.storyActionByObjective = {
+	["talk to the village chief"] = "talk",
+	["talk to the supplies lady"] = "talk",
+	["deliver the supplies"] = "interact",
+	["the runaway chicken"] = "collect",
+	["ask the marines for help"] = "talk",
+	["an old acquaintance"] = "talk",
+	["go to the marked spot"] = "travel",
+	["defeat the bandits"] = "fight",
+	["listen in on the bandits plan"] = "listen",
+	["get out without being spotted"] = "travel",
+	["examine what the bandits left"] = "interact",
+	["return to vasco"] = "talk",
+	["help vasco"] = "talk",
+	["talk to vasco"] = "talk",
+	["face the corrupt marines"] = "fight",
+	["talk to vasco again"] = "talk",
+	["sabotage the fireworks crates"] = "interact",
+	["return to the village chief"] = "talk",
+	["the festival begins"] = "wait",
+	["check the outskirts"] = "travel",
+	["the first bandits"] = "fight",
+	["go after the bandit boss"] = "fight",
+	["enter the hut"] = "travel",
+	["the bandit boss"] = "fight",
+	["defeat the corrupt marines"] = "fight",
+	["the marines step in"] = "wait",
+	["return to the festival"] = "travel",
+	["enjoy the festival"] = "wait",
+	["the end of the festival"] = "wait",
+	["what comes next"] = "talk",
+	["set sail"] = "sail",
+	["the crying girl"] = "talk",
+	["the crossing"] = "sail",
+	["supplies for the crossing"] = "collect",
+	["the cursed coast"] = "travel",
+	["cursed blood"] = "fight",
+	["the infected brother"] = "fight",
+	["the hunters hope"] = "talk",
+	["through the pack"] = "fight",
+	["the elders lair"] = "travel",
+	["the bait"] = "interact",
+	["back to darius"] = "talk",
+	["the nine runes"] = "collect",
+	["the broken seal"] = "interact",
+	["the elder wolf"] = "fight",
+	["the essence"] = "collect",
+	["the witchs craft"] = "talk",
+	["herbs for the cure"] = "collect",
+	["the antidote"] = "wait",
+	["at last the cure"] = "talk",
+	["the brothers story"] = "talk",
+	["where it grows"] = "travel",
+	["the old guardian"] = "fight",
+	["the sacred flower"] = "collect",
+	["good news"] = "talk",
+	["a debt of gratitude"] = "talk",
+	["heading home"] = "sail",
+	["a mother saved"] = "talk",
+	["urgent news"] = "talk",
+	["bound for circus town"] = "sail",
+	["voices of the town"] = "talk",
+	["the mayor"] = "talk",
+	["lost documents"] = "collect",
+	["jesters henchman"] = "fight",
+	["return the documents"] = "talk",
+}
+
+H.storyStopWords = {
+	["the"] = true, ["a"] = true, ["an"] = true, ["to"] = true, ["of"] = true, ["for"] = true, ["and"] = true,
+	["or"] = true, ["in"] = true, ["on"] = true, ["at"] = true, ["by"] = true, ["with"] = true, ["from"] = true,
+	["up"] = true, ["down"] = true, ["out"] = true, ["into"] = true, ["off"] = true, ["over"] = true, ["under"] = true,
+	["again"] = true, ["then"] = true, ["than"] = true, ["that"] = true, ["this"] = true, ["what"] = true,
+	["your"] = true, ["you"] = true, ["are"] = true, ["is"] = true, ["be"] = true, ["been"] = true, ["was"] = true,
+	["were"] = true, ["it"] = true, ["its"] = true, ["his"] = true, ["her"] = true, ["their"] = true, ["them"] = true,
+	["they"] = true, ["we"] = true, ["our"] = true, ["us"] = true, ["me"] = true, ["my"] = true, ["as"] = true,
+	["if"] = true, ["not"] = true, ["no"] = true, ["yes"] = true, ["all"] = true, ["any"] = true, ["some"] = true,
+	["more"] = true, ["most"] = true, ["very"] = true, ["just"] = true, ["only"] = true, ["have"] = true,
+	["has"] = true, ["had"] = true, ["do"] = true, ["does"] = true, ["did"] = true, ["will"] = true, ["would"] = true,
+	["can"] = true, ["could"] = true, ["should"] = true, ["about"] = true, ["there"] = true, ["here"] = true,
+	["when"] = true, ["where"] = true, ["while"] = true, ["after"] = true, ["before"] = true,
+}
+
+H.storyActLabel = {
+	idle = "Aguardando",
+	talk = "Falando com NPC",
+	fight = "Lutando",
+	collect = "Coletando",
+	interact = "Interagindo",
+	travel = "Viajando",
+	sail = "Navegando",
+	listen = "Ouvindo",
+	wait = "Aguardando sequência",
+}
+
+H.storyNpcAliases = {
+	{ "old marine chief", { "Old Marine Chief", "Marine Chief" } },
+	{ "marine chief", { "Old Marine Chief", "Marine Chief" } },
+	{ "village chief", { "Hango", "Village Chief", "Chief" } },
+	{ "supplies lady", { "Supplies Lady", "Supply Lady", "Supplies" } },
+	{ "supply lady", { "Supplies Lady", "Supply Lady" } },
+	{ "crying girl", { "Beatriz", "Crying Girl", "Girl" } },
+	{ "captain ryu", { "Captain Ryu", "Ryu" } },
+	{ "marines", { "Captain Ryu", "Ryu", "Marine" } },
+	{ "marine", { "Captain Ryu", "Ryu", "Marine" } },
+	{ "boat seller", { "Boat Seller", "Shipwright" } },
+	{ "old hunter", { "Old Hunter Werewolf", "Hunter" } },
+	{ "hunter", { "Old Hunter Werewolf", "Hunter" } },
+	{ "girl", { "Beatriz", "Crying Girl", "Girl" } },
+	{ "mother", { "Mother", "Beatriz" } },
+	{ "vasco", { "Vasco" } },
+	{ "hango", { "Hango" } },
+	{ "ryu", { "Captain Ryu", "Ryu" } },
+	{ "darius", { "Darius" } },
+	{ "morgana", { "Morgana" } },
+	{ "witch", { "Morgana", "Witch" } },
+	{ "luca", { "Luca" } },
+	{ "mayor", { "Mayor" } },
+	{ "resident", { "Circus Town Resident", "Resident" } },
+	{ "brutus", { "Brutus" } },
+	{ "jester", { "Captain Jester", "Jester" } },
+}
+
+H.storyObjectMap = {
+	{ "supplies", { "supply", "supplies", "crate", "box", "bag" } },
+	{ "supply", { "supply", "supplies", "crate", "box" } },
+	{ "chicken", { "chicken", "hen", "rooster" } },
+	{ "document", { "document", "paper", "file", "folder" } },
+	{ "runes", { "rune", "runestone", "stone" } },
+	{ "rune", { "rune", "runestone", "stone" } },
+	{ "herbs", { "herb", "plant", "leaf", "flower" } },
+	{ "herb", { "herb", "plant", "leaf" } },
+	{ "flower", { "flower", "sacred" } },
+	{ "essence", { "essence", "orb", "crystal" } },
+	{ "bait", { "bait", "meat", "trap" } },
+	{ "fireworks", { "firework", "crate", "barrel" } },
+	{ "barrel", { "barrel" } },
+	{ "crate", { "crate", "barrel" } },
+	{ "chest", { "chest", "treasure" } },
+	{ "c4", { "c4", "bomb", "explosive" } },
+	{ "seal", { "seal", "stone", "rune" } },
+	{ "blood", { "blood", "essence" } },
+	{ "cursed", { "cursed", "blood" } },
+}
+
+H.mapAliases = {
+	["Bastion Reach"] = { "Bastion Reach", "MarineFord", "Bastion" },
+	["Circus Town"] = { "Circus Town", "Circus" },
+	["Forbidden Island"] = { "Forbidden Island", "Ilha Proibida", "Forbidden" },
+	["Frost Island"] = { "Frost Island", "Frost" },
+	["Golden Dunes"] = { "Golden Dunes", "Dunes" },
+	["Harbor Island"] = { "Harbor Island", "Harbor" },
+	["Ilha da Caverna"] = { "Ilha da Caverna", "Caverna", "Cave" },
+	["Kraken's rest"] = { "Kraken's rest", "Kraken" },
+	["Neruvia"] = { "Neruvia" },
+	["Prison"] = { "Prison", "Prisio" },
+	["Rustfall"] = { "Rustfall" },
+	["Shark Park"] = { "Shark Park", "Shark" },
+	["Skull Island"] = { "Skull Island", "Skull" },
+	["Solmar Island"] = { "Solmar Island", "Solmar" },
+	["Valoria Island"] = { "Valoria Island", "Valoria" },
+	["Volcano Island"] = { "Volcano Island", "Volcano" },
+	["Wandering Bastille"] = { "Wandering Bastille", "Bastille" },
+	["Windhaven"] = { "Windhaven" },
+}
+
+function H.storyNorm(s)
+	s = string.lower(tostring(s or ""))
+	s = string.gsub(s, "'", "")
+	s = string.gsub(s, "\226\128\153", "")
+	s = string.gsub(s, "[^%w%s]", " ")
+	s = string.gsub(s, "%s+", " ")
+	return string.gsub(s, "^%s*(.-)%s*$", "%1")
+end
+
+function H.storyPos(inst)
+	if not inst then
+		return nil
+	end
+	local ok, pos = pcall(function()
+		if inst:IsA("Attachment") then
+			return inst.WorldPosition
+		elseif inst:IsA("BasePart") then
+			return inst.Position
+		elseif inst:IsA("Model") then
+			local p = inst.PrimaryPart or inst:FindFirstChild("HumanoidRootPart") or inst:FindFirstChildWhichIsA("BasePart")
+			return p and p.Position
+		elseif inst:IsA("Tool") then
+			local h = inst:FindFirstChild("Handle")
+			return h and h.Position
+		end
+		return nil
+	end)
+	return ok and pos or nil
+end
+
+function H.storyIsMine(obj)
+	if not H.gui or not obj then
+		return false
+	end
+	local ok, res = pcall(function()
+		return obj:IsDescendantOf(H.gui)
+	end)
+	return ok and res
+end
+
+function H.storyPlayerGui()
+	local ok, pg = pcall(function()
+		return H.player.PlayerGui
+	end)
+	if ok and pg then
+		return pg
+	end
+	local ok2, found = pcall(function()
+		return H.player:FindFirstChild("PlayerGui")
+	end)
+	return ok2 and found or nil
+end
+
+function H.storyIsPlayerModel(obj)
+	for _, p in ipairs(H.Players:GetPlayers()) do
+		if p.Character == obj then
+			return true
+		end
+	end
+	return false
+end
+
+function H.storyHasPrompt(model)
+	if not model then
+		return nil
+	end
+	local ok, res = pcall(function()
+		return model:FindFirstChildWhichIsA("ProximityPrompt", true)
+	end)
+	return ok and res or nil
+end
+
+function H.storyBeyondRoute(island, chapter)
+	local order = { ["Solmar Island"] = 1, ["Forbidden Island"] = 2, ["Circus Town"] = 3 }
+	local oi = order[island]
+	if not oi then
+		return false
+	end
+	local last = H.storyRoute[#H.storyRoute]
+	local lo = order[last.island] or 0
+	if oi > lo then
+		return true
+	end
+	if oi == lo and chapter > last.chapter then
+		return true
+	end
+	return false
+end
+
+function H.storyFindChapter(island, chapter)
+	for i, ch in ipairs(H.storyRoute) do
+		if ch.island == island and ch.chapter == chapter then
+			return i
+		end
+	end
+	return nil
+end
+
+function H.storyInRange(ch)
+	local mode = H.values.storyRoute or "Rota completa"
+	if mode == "Solmar 1-4" then
+		return ch.island == "Solmar Island"
+	elseif mode == "Ilha Proibida 1-5" then
+		return ch.island == "Forbidden Island"
+	elseif mode == "Circus Town 1" then
+		return ch.island == "Circus Town"
+	end
+	return true
+end
+
+function H.storyRangeStart()
+	for i, ch in ipairs(H.storyRoute) do
+		if H.storyInRange(ch) then
+			return i
+		end
+	end
+	return 1
+end
+
+function H.storyInterval()
+	local speed = H.values.storySpeed or "Rápido"
+	if speed == "Turbo" then
+		return 0.15
+	elseif speed == "Normal" then
+		return 0.6
+	end
+	return 0.3
+end
+
+function H.storyAnchorKey(ch)
+	return tostring(ch.island) .. "#" .. tostring(ch.chapter)
+end
+
+function H.storySaveAnchor(pos)
+	local ch = H.storyRoute[H.story.routeIndex]
+	if ch and pos then
+		H.story.anchors[H.storyAnchorKey(ch)] = pos
+	end
+end
+
+function H.storyMarkDone()
+	local st = H.story
+	if not st.actionDoneAt then
+		st.actionDoneAt = os.clock()
+	end
+end
+
+function H.storyObjectiveKey(obj)
+	local n = H.storyNorm(obj)
+	n = string.gsub(n, "%d+", " ")
+	n = string.gsub(n, "%s+", " ")
+	return string.gsub(n, "^%s*(.-)%s*$", "%1")
+end
+
+function H.storySyncSwitch()
+	for _, fill in ipairs(H.switchFills or {}) do
+		pcall(function()
+			local flag = fill:FindFirstChild("Flag")
+			if flag and flag.Value == "autoStory" then
+				local on = H.flags.autoStory and true or false
+				fill.BackgroundColor3 = on and H.accent or H.colors.off
+				local knob = fill:FindFirstChild("Knob") or fill:FindFirstChildWhichIsA("Frame")
+				if knob then
+					knob.Position = UDim2.new(0, on and 22 or 2, 0, 3)
+				end
+			end
+		end)
+	end
+end
+
+function H.storyParseTracker(text)
+	if type(text) ~= "string" or #text < 10 or #text > 420 then
+		return nil
+	end
+	if not string.find(text, "|", 1, true) then
+		return nil
+	end
+	text = string.gsub(text, "<[^>]->", "")
+	local parts = {}
+	for part in string.gmatch(text, "([^|]+)") do
+		table.insert(parts, part)
+	end
+	if #parts < 3 then
+		return nil
+	end
+	local head = parts[1]
+	local mid = parts[2]
+	local objective = parts[3]
+	local step, total = string.match(mid, "(%d+)%s*/%s*(%d+)")
+	if not step then
+		return nil
+	end
+	step, total = tonumber(step), tonumber(total)
+	if not step or not total or total < 1 or step < 1 or step > total then
+		return nil
+	end
+	local low = string.lower(head)
+	local aliases = {
+		{ "solmar island", "Solmar Island" },
+		{ "solmar", "Solmar Island" },
+		{ "forbidden island", "Forbidden Island" },
+		{ "ilha proibida", "Forbidden Island" },
+		{ "forbidden", "Forbidden Island" },
+		{ "circus town", "Circus Town" },
+		{ "circus", "Circus Town" },
+	}
+	local island, chapter = nil, 1
+	for _, entry in ipairs(aliases) do
+		local at = string.find(low, entry[1], 1, true)
+		if at then
+			island = entry[2]
+			local tail = string.sub(low, at + #entry[1])
+			local num = string.match(tail, "(%d+)")
+			if num then
+				chapter = tonumber(num)
+			end
+			break
+		end
+	end
+	if not island then
+		return nil
+	end
+	objective = string.gsub(objective, "^%s*[Oo]bjective:%s*", "")
+	objective = string.gsub(objective, "%s*%d+%%%s*$", "")
+	objective = string.gsub(objective, "^%s*(.-)%s*$", "%1")
+	if #objective < 2 then
+		return nil
+	end
+	return { island = island, chapter = chapter, step = step, total = total, objective = objective, raw = text }
+end
+
+function H.storyParseLoose(text)
+	if type(text) ~= "string" or #text < 10 or #text > 1500 then
+		return nil
+	end
+	text = string.gsub(text, "<[^>]->", "")
+	local low = string.lower(text)
+	local aliases = {
+		{ "solmar island", "Solmar Island" },
+		{ "solmar", "Solmar Island" },
+		{ "forbidden island", "Forbidden Island" },
+		{ "ilha proibida", "Forbidden Island" },
+		{ "forbidden", "Forbidden Island" },
+		{ "circus town", "Circus Town" },
+		{ "circus", "Circus Town" },
+	}
+	local island, at, aliasLen = nil, nil, 0
+	for _, entry in ipairs(aliases) do
+		local p = string.find(low, entry[1], 1, true)
+		if p then
+			island, at, aliasLen = entry[2], p, #entry[1]
+			break
+		end
+	end
+	if not island then
+		return nil
+	end
+	local sPos, ePos, step, total = string.find(low, "(%d+)%s*/%s*(%d+)")
+	if not sPos then
+		return nil
+	end
+	step, total = tonumber(step), tonumber(total)
+	if not step or not total or total < 1 or step < 1 or step > total then
+		return nil
+	end
+	local between = string.sub(low, at + aliasLen, sPos - 1)
+	local chapter = 1
+	local num = string.match(between, "(%d+)")
+	if num then
+		chapter = tonumber(num) or 1
+	end
+	local objective = string.sub(text, ePos + 1)
+	objective = string.gsub(objective, "^[%s|%-:]+", "")
+	objective = string.gsub(objective, "^%s*[Oo]bjective:%s*", "")
+	objective = string.gsub(objective, "%s*%d+%%%s*$", "")
+	objective = string.gsub(objective, "^%s*(.-)%s*$", "%1")
+	if #objective < 2 then
+		return nil
+	end
+	if #objective > 120 then
+		objective = string.sub(objective, 1, 120)
+	end
+	return { island = island, chapter = chapter, step = step, total = total, objective = objective, raw = text }
+end
+
+function H.storyTextOf(obj)
+	if not obj then
+		return nil
+	end
+	local ok, text = pcall(function()
+		if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+			return obj.Text
+		end
+		local parts = {}
+		for _, d in ipairs(obj:GetDescendants()) do
+			if d:IsA("TextLabel") or d:IsA("TextButton") then
+				local t = d.Text
+				if type(t) == "string" and #t > 0 and #t < 90 then
+					table.insert(parts, t)
+					if #parts >= 40 then
+						break
+					end
+				end
+			end
+		end
+		return table.concat(parts, " ")
+	end)
+	return ok and text or nil
+end
+
+function H.storyFindTracker()
+	local roots = {}
+	local pg = H.storyPlayerGui()
+	if pg then
+		table.insert(roots, pg)
+	end
+	pcall(function()
+		local cg = game:GetService("CoreGui")
+		if cg then
+			table.insert(roots, cg)
+		end
+	end)
+	local best, bestScore = nil, 0
+	local function consider(obj, text, base)
+		local parsed = H.storyParseTracker(text) or H.storyParseLoose(text)
+		if parsed then
+			local score = base + 2 + math.min(#parsed.objective, 60) / 30
+			local low = string.lower(text)
+			if string.find(low, "story", 1, true) then
+				score = score + 6
+			end
+			if string.find(low, "quest", 1, true) or string.find(low, "objective", 1, true) then
+				score = score + 2
+			end
+			if score > bestScore then
+				best, bestScore = obj, score
+			end
+		end
+	end
+	local seen = {}
+	for _, root in ipairs(roots) do
+		local ok, list = pcall(function()
+			return root:GetDescendants()
+		end)
+		if ok and type(list) == "table" then
+			for _, obj in ipairs(list) do
+				if (obj:IsA("TextLabel") or obj:IsA("TextButton")) and not H.storyIsMine(obj) then
+					local ok2, text = pcall(function()
+						return obj.Text
+					end)
+					if ok2 and type(text) == "string" and #text > 0 then
+						if string.find(text, "|", 1, true) then
+							consider(obj, text, 2)
+						end
+						if bestScore < 20 and string.find(text, "%d+%s*/%s*%d+") then
+							local node = obj
+							for _ = 1, 4 do
+								local par = node.Parent
+								if not par or par == root or seen[par] or H.storyIsMine(par) then
+									break
+								end
+								seen[par] = true
+								node = par
+								local ctext = H.storyTextOf(par)
+								if ctext then
+									consider(par, ctext, 1)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	if best then
+		return best
+	end
+	for _, root in ipairs(roots) do
+		local ok, list = pcall(function()
+			return root:GetDescendants()
+		end)
+		if ok and type(list) == "table" then
+			for _, obj in ipairs(list) do
+				if not H.storyIsMine(obj) then
+					local nm = string.lower(obj.Name)
+					local named = string.find(nm, "story", 1, true) or string.find(nm, "quest", 1, true) or string.find(nm, "tracker", 1, true) or string.find(nm, "objective", 1, true)
+					if named then
+						local kind = obj:IsA("ScreenGui") or obj:IsA("Frame") or obj:IsA("Folder") or obj:IsA("BillboardGui") or obj:IsA("TextLabel")
+						if kind then
+							local text = H.storyTextOf(obj)
+							if text then
+								consider(obj, text, 3)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+function H.storyUpdateTracker()
+	local st = H.story
+	local now = os.clock()
+	if st.trackerObj and not st.trackerObj.Parent then
+		st.trackerObj = nil
+		st.tracker = nil
+	end
+	local stale = (not st.trackerObj) or (not st.trackerObj.Parent) or (not st.tracker)
+	local scanEvery = stale and 1.25 or 6
+	if now - (st.lastTrackerScan or 0) > scanEvery then
+		st.lastTrackerScan = now
+		local found = H.storyFindTracker()
+		if found then
+			st.trackerObj = found
+		end
+	end
+	local obj = st.trackerObj
+	if not obj or not obj.Parent then
+		st.tracker = nil
+		st.missingSince = st.missingSince or now
+		return nil
+	end
+	local text = H.storyTextOf(obj)
+	if type(text) ~= "string" then
+		st.tracker = nil
+		return nil
+	end
+	local parsed = H.storyParseTracker(text) or H.storyParseLoose(text)
+	if parsed then
+		st.tracker = parsed
+		st.missingSince = nil
+		st.lastSeenAt = now
+		return parsed
+	end
+	st.tracker = nil
+	st.missingSince = st.missingSince or now
+	return nil
+end
+
+function H.storyClassify(obj)
+	local n = H.storyNorm(obj)
+	if n == "" then
+		return "wait"
+	end
+	local act = H.storyActionByObjective[n]
+	if act then
+		return act
+	end
+	for key, value in pairs(H.storyActionByObjective) do
+		if string.find(n, key, 1, true) == 1 then
+			return value
+		end
+	end
+	if string.find(n, "defeat", 1, true) or string.find(n, "face the", 1, true) or string.find(n, "fight", 1, true) or string.find(n, "kill", 1, true) or string.find(n, "bandit", 1, true) or string.find(n, "henchman", 1, true) or string.find(n, "werewolf", 1, true) or string.find(n, "elder wolf", 1, true) or string.find(n, "guardian", 1, true) or string.find(n, "pack", 1, true) then
+		return "fight"
+	end
+	if string.find(n, "set sail", 1, true) or string.find(n, "bound for", 1, true) or string.find(n, "heading home", 1, true) or string.find(n, "crossing", 1, true) then
+		return "sail"
+	end
+	if string.find(n, "talk", 1, true) or string.find(n, "speak", 1, true) or string.find(n, "ask ", 1, true) or string.find(n, "return to", 1, true) or string.find(n, "report", 1, true) then
+		return "talk"
+	end
+	if string.find(n, "collect", 1, true) or string.find(n, "gather", 1, true) or string.find(n, "supplies", 1, true) or string.find(n, "herbs", 1, true) or string.find(n, "flower", 1, true) or string.find(n, "documents", 1, true) or string.find(n, "runes", 1, true) or string.find(n, "essence", 1, true) then
+		return "collect"
+	end
+	if string.find(n, "examine", 1, true) or string.find(n, "sabotage", 1, true) or string.find(n, "activate", 1, true) or string.find(n, "place", 1, true) or string.find(n, "use ", 1, true) then
+		return "interact"
+	end
+	if string.find(n, "go to", 1, true) or string.find(n, "enter", 1, true) or string.find(n, "check", 1, true) or string.find(n, "travel", 1, true) or string.find(n, "reach", 1, true) or string.find(n, "lair", 1, true) then
+		return "travel"
+	end
+	return "interact"
+end
+
+function H.storyNpcNames(obj)
+	local n = H.storyNorm(obj)
+	local out = {}
+	for _, entry in ipairs(H.storyNpcAliases) do
+		if string.find(n, entry[1], 1, true) then
+			for _, name in ipairs(entry[2]) do
+				table.insert(out, name)
+			end
+		end
+	end
+	for word in string.gmatch(tostring(obj or ""), "%u%a+") do
+		if #word >= 3 then
+			table.insert(out, word)
+		end
+	end
+	return out
+end
+
+function H.storyNpcCandidates()
+	local st = H.story
+	local now = os.clock()
+	if st.npcCache and now - (st.npcCacheAt or 0) < 5 then
+		return st.npcCache
+	end
+	st.npcCacheAt = now
+	local out = {}
+	local count = 0
+	pcall(function()
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			count = count + 1
+			if count > 12000 then
+				break
+			end
+			if obj:IsA("Model") and not H.storyIsPlayerModel(obj) then
+				local hum = obj:FindFirstChildOfClass("Humanoid")
+				if hum or H.storyHasPrompt(obj) then
+					table.insert(out, obj)
+				end
+			end
+		end
+	end)
+	st.npcCache = out
+	return out
+end
+
+function H.storyFindNpc(names)
+	local _, root = H.getChar()
+	local best, bestScore = nil, 1e9
+	for _, model in ipairs(H.storyNpcCandidates()) do
+		local score = nil
+		local nm = H.storyNorm(model.Name)
+		for _, want in ipairs(names or {}) do
+			local w = H.storyNorm(want)
+			if w ~= "" and #w >= 3 then
+				if nm == w then
+					score = 0
+				elseif string.find(nm, w, 1, true) then
+					score = 1
+				elseif string.find(w, nm, 1, true) and #nm >= 3 then
+					score = 2
+				end
+				if score then
+					break
+				end
+			end
+		end
+		if score then
+			local pos = H.storyPos(model)
+			local d = (pos and root) and H.dist(root.Position, pos) or 1e8
+			local total = score * 1000 + d
+			if total < bestScore then
+				best, bestScore = model, total
+			end
+		end
+	end
+	if best then
+		return best
+	end
+	for _, model in ipairs(H.storyNpcCandidates()) do
+		if H.storyHasPrompt(model) then
+			local pos = H.storyPos(model)
+			local d = (pos and root) and H.dist(root.Position, pos) or 1e8
+			if d < bestScore then
+				best, bestScore = model, d
+			end
+		end
+	end
+	return best
+end
+
+function H.storyIsFriendly(nm)
+	local list = {
+		"hango", "village chief", "supplies lady", "supply lady", "captain ryu", "ryu",
+		"vasco", "beatriz", "darius", "morgana", "luca", "mayor", "circus town resident",
+		"resident", "old marine chief", "marine chief", "boat seller", "shipwright",
+		"blacksmith", "merchant", "quest npc", "fruit dealer", "fish dealer", "fish merchant",
+		"brutus",
+	}
+	for _, k in ipairs(list) do
+		if string.find(nm, k, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+function H.storyEnemyCandidates()
+	local st = H.story
+	local now = os.clock()
+	if st.enemyCache and now - (st.enemyCacheAt or 0) < 2 then
+		return st.enemyCache
+	end
+	st.enemyCacheAt = now
+	local out = {}
+	local count = 0
+	pcall(function()
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			count = count + 1
+			if count > 10000 then
+				break
+			end
+			if obj:IsA("Model") and not H.storyIsPlayerModel(obj) then
+				local hum = obj:FindFirstChildOfClass("Humanoid")
+				if hum then
+					local nm = H.storyNorm(obj.Name)
+					if not H.storyIsFriendly(nm) then
+						table.insert(out, obj)
+					end
+				end
+			end
+		end
+	end)
+	st.enemyCache = out
+	return out
+end
+
+function H.storyEnemyKeywords(obj)
+	local n = H.storyNorm(obj)
+	local out = {}
+	local map = {
+		{ "bandit", { "bandit" } },
+		{ "marine", { "corrupt marine", "marine" } },
+		{ "werewolf", { "werewolf", "wolf" } },
+		{ "wolf", { "werewolf", "wolf" } },
+		{ "pack", { "werewolf", "wolf" } },
+		{ "henchman", { "henchman" } },
+		{ "jester", { "jester" } },
+		{ "guardian", { "guardian", "old hunter" } },
+		{ "brother", { "infected brother", "brother" } },
+		{ "cursed", { "cursed", "werewolf" } },
+		{ "boss", { "boss" } },
+		{ "pirate", { "pirate" } },
+	}
+	for _, entry in ipairs(map) do
+		if string.find(n, entry[1], 1, true) then
+			for _, k in ipairs(entry[2]) do
+				table.insert(out, k)
+			end
+		end
+	end
+	if #out == 0 then
+		for w in string.gmatch(n, "%a+") do
+			if #w >= 4 and not H.storyStopWords[w] then
+				table.insert(out, w)
+			end
+		end
+	end
+	return out
+end
+
+function H.storyFindEnemy(obj)
+	local keys = H.storyEnemyKeywords(obj)
+	local _, root = H.getChar()
+	local best, bestD = nil, 1e9
+	for _, model in ipairs(H.storyEnemyCandidates()) do
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 then
+			local nm = H.storyNorm(model.Name)
+			local match = false
+			for _, k in ipairs(keys) do
+				if string.find(nm, k, 1, true) then
+					match = true
+					break
+				end
+			end
+			if match then
+				local pos = H.storyPos(model)
+				local d = (pos and root) and H.dist(root.Position, pos) or 1e8
+				if d < bestD then
+					best, bestD = model, d
+				end
+			end
+		end
+	end
+	return best
+end
+
+function H.storyObjectCandidates()
+	local st = H.story
+	local now = os.clock()
+	if st.objCache and now - (st.objCacheAt or 0) < 3 then
+		return st.objCache
+	end
+	st.objCacheAt = now
+	local out = {}
+	local count = 0
+	pcall(function()
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			count = count + 1
+			if count > 10000 then
+				break
+			end
+			if (obj:IsA("Model") or obj:IsA("BasePart")) and not H.storyIsPlayerModel(obj) then
+				table.insert(out, obj)
+			end
+		end
+	end)
+	st.objCache = out
+	return out
+end
+
+function H.storyFindObject(obj)
+	local n = H.storyNorm(obj)
+	local keys = {}
+	for _, entry in ipairs(H.storyObjectMap) do
+		if string.find(n, entry[1], 1, true) then
+			for _, k in ipairs(entry[2]) do
+				table.insert(keys, k)
+			end
+		end
+	end
+	local _, root = H.getChar()
+	local best, bestScore = nil, 1e9
+	for _, model in ipairs(H.storyObjectCandidates()) do
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		local nm = H.storyNorm(model.Name)
+		local allowHum = string.find(nm, "chicken", 1, true) or string.find(nm, "animal", 1, true)
+		if not hum or allowHum then
+			local score = nil
+			for _, k in ipairs(keys) do
+				if nm == k then
+					score = 0
+				elseif string.find(nm, k, 1, true) then
+					score = 1
+				end
+				if score then
+					break
+				end
+			end
+			if score then
+				if H.storyHasPrompt(model) then
+					score = score - 0.5
+				end
+				local pos = H.storyPos(model)
+				local d = (pos and root) and H.dist(root.Position, pos) or 1e8
+				local total = score * 1000 + d
+				if total < bestScore then
+					best, bestScore = model, total
+				end
+			end
+		end
+	end
+	if best then
+		return best
+	end
+	for _, model in ipairs(H.storyObjectCandidates()) do
+		if not model:FindFirstChildOfClass("Humanoid") and H.storyHasPrompt(model) then
+			local pos = H.storyPos(model)
+			local d = (pos and root) and H.dist(root.Position, pos) or 1e8
+			if d < bestScore then
+				best, bestScore = model, d
+			end
+		end
+	end
+	if best then
+		return best
+	end
+	local names = H.storyNpcNames(obj)
+	if #names > 0 then
+		return H.storyFindNpc(names)
+	end
+	return nil
+end
+
+function H.storyFindMarker()
+	local st = H.story
+	local now = os.clock()
+	if st.markerCache and st.markerCache.Parent and now - (st.markerCacheAt or 0) < 2 then
+		return st.markerCache
+	end
+	st.markerCacheAt = now
+	local _, root = H.getChar()
+	local best, bestD = nil, 1e9
+	local count = 0
+	pcall(function()
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			count = count + 1
+			if count > 10000 then
+				break
+			end
+			if obj:IsA("BasePart") or obj:IsA("Model") or obj:IsA("Attachment") then
+				local nm = string.lower(obj.Name)
+				local isMarker = false
+				if string.find(nm, "story", 1, true) and (string.find(nm, "marker", 1, true) or string.find(nm, "objective", 1, true) or string.find(nm, "quest", 1, true) or string.find(nm, "waypoint", 1, true) or string.find(nm, "book", 1, true)) then
+					isMarker = true
+				elseif string.find(nm, "yellow book", 1, true) or string.find(nm, "questmarker", 1, true) or string.find(nm, "storymarker", 1, true) then
+					isMarker = true
+				end
+				if isMarker then
+					local pos = H.storyPos(obj)
+					local d = (pos and root) and H.dist(root.Position, pos) or 1e8
+					if d < bestD then
+						best, bestD = obj, d
+					end
+				end
+			end
+		end
+	end)
+	st.markerCache = best
+	return best
+end
+
+function H.storyFindBoat()
+	local st = H.story
+	local now = os.clock()
+	if st.boatCache and st.boatCache.Parent and now - (st.boatCacheAt or 0) < 5 then
+		return st.boatCache
+	end
+	st.boatCacheAt = now
+	local _, root = H.getChar()
+	local best, bestD = nil, 1e9
+	local count = 0
+	pcall(function()
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			count = count + 1
+			if count > 10000 then
+				break
+			end
+			if obj:IsA("Model") or obj:IsA("BasePart") then
+				local nm = string.lower(obj.Name)
+				local isBoat = string.find(nm, "boat", 1, true) or string.find(nm, "ship", 1, true) or string.find(nm, "sail", 1, true) or string.find(nm, "chalupa", 1, true) or string.find(nm, "ferry", 1, true)
+				if isBoat and not string.find(nm, "seller", 1, true) and not string.find(nm, "shop", 1, true) and not obj:FindFirstChildOfClass("Humanoid") then
+					local pos = H.storyPos(obj)
+					local d = (pos and root) and H.dist(root.Position, pos) or 1e8
+					if d < bestD then
+						best, bestD = obj, d
+					end
+				end
+			end
+		end
+	end)
+	st.boatCache = best
+	return best
+end
+
+function H.storyTeleportNear(pos, offset)
+	if not pos then
+		return false
+	end
+	local _, root = H.getChar()
+	if not root then
+		return false
+	end
+	local st = H.story
+	local now = os.clock()
+	if now - (st.lastTp or 0) < 0.8 then
+		return false
+	end
+	st.lastTp = now
+	offset = offset or 6
+	local ok = pcall(function()
+		root.CFrame = CFrame.new(pos + Vector3.new(offset, 4, offset))
+	end)
+	return ok
+end
+
+function H.storyClickButton(btn)
+	if not btn then
+		return false
+	end
+	local done = false
+	pcall(function()
+		if getconnections then
+			local conns = getconnections(btn.MouseButton1Click)
+			for _, c in ipairs(conns) do
+				if c.Fire then
+					c:Fire()
+					done = true
+				elseif c.Function then
+					c.Function()
+					done = true
+				end
+			end
+		end
+	end)
+	if not done then
+		pcall(function()
+			if firesignal then
+				firesignal(btn.MouseButton1Click)
+				done = true
+			end
+		end)
+	end
+	return done
+end
+
+function H.storyClickDialogue()
+	local pg = H.storyPlayerGui()
+	if not pg then
+		return 0
+	end
+	local clicked = 0
+	local wanted = {
+		continue = true, next = true, yes = true, accept = true, ok = true,
+		confirm = true, talk = true, advance = true, done = true, leave = true,
+		close = true, start = true, begin = true, complete = true, turnin = true,
+	}
+	for _, obj in ipairs(pg:GetDescendants()) do
+		if obj:IsA("TextButton") and not H.storyIsMine(obj) then
+			local ok, vis, text = pcall(function()
+				return obj.Visible, obj.Text
+			end)
+			if ok and vis and type(text) == "string" then
+				local n = string.gsub(string.lower(text), "[^%w]", "")
+				if wanted[n] or string.find(n, "continue", 1, true) or string.find(n, "accept", 1, true) then
+					if H.storyClickButton(obj) then
+						clicked = clicked + 1
+						if clicked >= 2 then
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	return clicked
+end
+
+function H.storyClickDetector(inst)
+	if not inst then
+		return false
+	end
+	local done = false
+	pcall(function()
+		for _, d in ipairs(inst:GetDescendants()) do
+			if d:IsA("ClickDetector") then
+				local fired = false
+				if getconnections then
+					local conns = getconnections(d.MouseClick)
+					for _, c in ipairs(conns) do
+						if c.Fire then
+							c:Fire()
+							fired = true
+						elseif c.Function then
+							c.Function()
+							fired = true
+						end
+					end
+				end
+				if not fired and fireclickdetector then
+					fireclickdetector(d)
+					fired = true
+				end
+				if fired then
+					done = true
+				end
+			end
+		end
+	end)
+	return done
+end
+
+function H.storyFireNamed(keys)
+	local st = H.story
+	local now = os.clock()
+	if now - (st.lastRemote or 0) < 2 then
+		return
+	end
+	st.lastRemote = now
+	pcall(function()
+		for _, obj in ipairs(H.ReplicatedStorage:GetDescendants()) do
+			if obj:IsA("RemoteEvent") then
+				local n = string.lower(obj.Name)
+				for _, k in ipairs(keys) do
+					if string.find(n, k, 1, true) then
+						obj:FireServer()
+						return
+					end
+				end
+			end
+		end
+	end)
+end
+
+function H.storyFireExact(names)
+	local st = H.story
+	local now = os.clock()
+	if now - (st.lastRemote or 0) < 2 then
+		return
+	end
+	st.lastRemote = now
+	local set = {}
+	for _, n in ipairs(names) do
+		set[n] = true
+	end
+	pcall(function()
+		for _, obj in ipairs(H.ReplicatedStorage:GetDescendants()) do
+			if obj:IsA("RemoteEvent") and set[string.lower(obj.Name)] then
+				obj:FireServer()
+				return
+			end
+		end
+	end)
+end
+
+function H.storySkill()
+	local st = H.story
+	local now = os.clock()
+	if now - (st.lastSkill or 0) < 2 then
+		return
+	end
+	st.lastSkill = now
+	pcall(function()
+		for _, obj in ipairs(H.ReplicatedStorage:GetDescendants()) do
+			if obj:IsA("RemoteEvent") then
+				local n = string.lower(obj.Name)
+				if string.find(n, "skill", 1, true) then
+					obj:FireServer()
+					return
+				end
+			end
+		end
+	end)
+end
+
+function H.storyDoTalk(obj)
+	local st = H.story
+	local target = st.npcTarget
+	if target and not target.Parent then
+		target = nil
+		st.npcTarget = nil
+	end
+	if not target then
+		target = H.storyFindNpc(H.storyNpcNames(obj))
+		st.npcTarget = target
+		st.npcAt = target and os.clock() or nil
+	end
+	if not target then
+		H.setStatus("storyStatus", "Procurando NPC...")
+		if st.npcAt and os.clock() - st.npcAt > 12 then
+			H.storyFireExact({ "dialogue", "dialog", "storydialogue" })
+		end
+		return
+	end
+	local pos = H.storyPos(target)
+	if pos then
+		H.storySaveAnchor(pos)
+		local _, root = H.getChar()
+		if root and H.flags.storyTravel and H.dist(root.Position, pos) > 10 then
+			H.storyTeleportNear(pos, 4)
+		end
+	end
+	local prompt = H.storyHasPrompt(target)
+	if prompt then
+		if H.promptIn(target) then
+			H.storyMarkDone()
+		end
+	end
+	if H.storyClickDetector(target) then
+		H.storyMarkDone()
+	end
+	if H.flags.storyDialogue then
+		local now = os.clock()
+		if now - (st.lastDialogue or 0) > 0.7 then
+			st.lastDialogue = now
+			local clicked = H.storyClickDialogue()
+			if clicked > 0 then
+				H.storyMarkDone()
+			elseif now - (st.lastRemote or 0) > 2 then
+				H.storyFireExact({ "dialogue", "dialog", "storydialogue", "continuedialogue" })
+			end
+		end
+	end
+	H.setStatus("storyStatus", "Falando com " .. tostring(target.Name))
+end
+
+function H.storyDoFight(obj)
+	local st = H.story
+	local target = st.combatTarget
+	if target then
+		local hum = target:FindFirstChildOfClass("Humanoid")
+		if not target.Parent or not hum or hum.Health <= 0 then
+			if hum and hum.Health <= 0 then
+				st.combatKills = (st.combatKills or 0) + 1
+				H.storyMarkDone()
+			end
+			target = nil
+			st.combatTarget = nil
+		end
+	end
+	if not target then
+		target = H.storyFindEnemy(obj)
+		st.combatTarget = target
+		st.combatStarted = target and os.clock() or st.combatStarted
+	end
+	if not target then
+		H.setStatus("storyStatus", "Procurando inimigos...")
+		if st.combatStarted and os.clock() - st.combatStarted > 6 then
+			H.storyMarkDone()
+		end
+		return
+	end
+	local pos = H.storyPos(target)
+	local char, root, hum = H.getChar()
+	if not pos or not root then
+		return
+	end
+	st.combatStarted = st.combatStarted or os.clock()
+	if H.flags.storyTravel and H.dist(root.Position, pos) > 18 then
+		H.storyTeleportNear(pos, 5)
+	end
+	pcall(function()
+		root.CFrame = CFrame.lookAt(root.Position, Vector3.new(pos.X, root.Position.Y, pos.Z))
+	end)
+	local now = os.clock()
+	if now - (st.equippedAt or 0) > 1.5 then
+		st.equippedAt = now
+		local tool = H.equipWeapon("Espada") or H.equipWeapon("Arma") or H.equipWeapon("Fruta") or H.equipWeapon("Estilo de Luta")
+		if not tool then
+			H.equipTool()
+		end
+	end
+	if H.flags.storyCombat then
+		H.activateTool()
+		H.storySkill()
+	end
+	if hum and hum.MoveTo and H.dist(root.Position, pos) > 8 then
+		pcall(function()
+			hum:MoveTo(pos)
+		end)
+	end
+	H.setStatus("storyStatus", "Lutando contra " .. tostring(target.Name))
+end
+
+function H.storyDoCollect(obj)
+	local st = H.story
+	local target = st.objTarget
+	if target and not target.Parent then
+		target = nil
+		st.objTarget = nil
+	end
+	if not target then
+		target = H.storyFindObject(obj)
+		st.objTarget = target
+		st.objAt = target and os.clock() or nil
+	end
+	if not target then
+		H.setStatus("storyStatus", "Procurando objetivo...")
+		return
+	end
+	local pos = H.storyPos(target)
+	if pos then
+		H.storySaveAnchor(pos)
+		local _, root = H.getChar()
+		if root and H.flags.storyTravel and H.dist(root.Position, pos) > 8 then
+			H.storyTeleportNear(pos, 3)
+		end
+		if root and H.flags.storyTravel and os.clock() - (st.lastTouch or 0) > 1.2 then
+			st.lastTouch = os.clock()
+			pcall(function()
+				root.CFrame = CFrame.new(pos + Vector3.new(0, 3, 0))
+			end)
+		end
+	end
+	local prompt = H.storyHasPrompt(target)
+	if prompt and H.promptIn(target) then
+		H.storyMarkDone()
+	end
+	if H.storyClickDetector(target) then
+		H.storyMarkDone()
+	end
+	H.setStatus("storyStatus", "Coletando: " .. tostring(target.Name))
+end
+
+function H.storyDoInteract(obj)
+	H.storyDoCollect(obj)
+end
+
+function H.storyDoListen(obj)
+	local target = H.storyFindEnemy(obj)
+	if not target then
+		target = H.storyFindNpc({ "Bandit", "Bandits" })
+	end
+	local pos = target and H.storyPos(target) or nil
+	local _, root = H.getChar()
+	if pos and root and H.flags.storyTravel and H.dist(root.Position, pos) > 25 then
+		H.storyTeleportNear(pos, 18)
+	end
+	if pos and root and H.dist(root.Position, pos) <= 30 then
+		H.storyMarkDone()
+	end
+	H.setStatus("storyStatus", "Ouvindo a conversa...")
+end
+
+function H.storyDoSail(obj)
+	local boat = H.storyFindBoat()
+	local _, root = H.getChar()
+	if boat then
+		local pos = H.storyPos(boat)
+		if pos and root and H.flags.storyTravel and H.dist(root.Position, pos) > 12 then
+			H.storyTeleportNear(pos, 4)
+		end
+		if H.storyHasPrompt(boat) and H.promptIn(boat) then
+			H.storyMarkDone()
+		end
+		if H.storyClickDetector(boat) then
+			H.storyMarkDone()
+		end
+		H.setStatus("storyStatus", "Barco: " .. tostring(boat.Name))
+	else
+		local seller = H.storyFindNpc({ "Boat Seller", "Shipwright", "Ferry" })
+		if seller then
+			local pos = H.storyPos(seller)
+			if pos and root and H.flags.storyTravel and H.dist(root.Position, pos) > 10 then
+				H.storyTeleportNear(pos, 4)
+			end
+			if H.storyHasPrompt(seller) and H.promptIn(seller) then
+				H.storyMarkDone()
+			end
+			if H.storyClickDetector(seller) then
+				H.storyMarkDone()
+			end
+			H.setStatus("storyStatus", "Falando com o vendedor de barco...")
+		else
+			H.setStatus("storyStatus", "Procurando barco...")
+		end
+	end
+	if H.story.tracker and H.story.tracker.step >= 2 then
+		H.storyMarkDone()
+	end
+end
+
+function H.storyDoTravel(obj)
+	local st = H.story
+	local marker = H.storyFindMarker()
+	local targetPos = marker and H.storyPos(marker) or nil
+	local ch = H.storyRoute[st.routeIndex]
+	if not targetPos and ch then
+		targetPos = st.anchors[H.storyAnchorKey(ch)]
+	end
+	if targetPos then
+		H.storySaveAnchor(targetPos)
+		local _, root = H.getChar()
+		if root and H.flags.storyTravel and H.dist(root.Position, targetPos) > 12 then
+			H.storyTeleportNear(targetPos, 6)
+		elseif root and H.dist(root.Position, targetPos) <= 16 then
+			H.storyMarkDone()
+		end
+		if marker then
+			H.promptIn(marker)
+			H.storyClickDetector(marker)
+		end
+		H.setStatus("storyStatus", "Indo para o objetivo...")
+	else
+		H.setStatus("storyStatus", "Procurando marcador da história...")
+	end
+	H.storyFireNamed({ "storytravel", "storyobjective", "questtravel" })
+end
+
+function H.storyDoWait(obj)
+	H.storyMarkDone()
+	H.setStatus("storyStatus", "Aguardando sequência da história...")
+end
+
+function H.storyFallbackAdvance()
+	local st = H.story
+	local ch = H.storyRoute[st.routeIndex]
+	if not ch then
+		return
+	end
+	if st.stepIndex < #ch.steps then
+		st.stepIndex = st.stepIndex + 1
+		st.objective = ch.steps[st.stepIndex]
+	else
+		H.storyNextChapter(true)
+		return
+	end
+	st.total = #ch.steps
+	st.actionDoneAt = nil
+	st.fallbackAt = nil
+	st.npcTarget = nil
+	st.combatTarget = nil
+	st.objTarget = nil
+	st.combatStarted = nil
+	st.combatKills = nil
+	H.storyOnStepChanged()
+end
+
+function H.storyOnStepChanged()
+	local st = H.story
+	local ch = H.storyRoute[st.routeIndex]
+	if not ch then
+		return
+	end
+	st.stepIndex = tonumber(st.stepIndex) or 1
+	st.total = math.max(tonumber(st.total) or #ch.steps, #ch.steps)
+	st.stepIndex = math.max(1, math.min(st.stepIndex, st.total))
+	st.objective = st.objective or ch.steps[st.stepIndex] or ch.steps[#ch.steps]
+	st.act = H.storyClassify(st.objective)
+	st.lastAction = 0
+	st.actionDoneAt = nil
+	st.fallbackAt = nil
+	st.npcTarget = nil
+	st.npcAt = nil
+	st.combatTarget = nil
+	st.combatStarted = nil
+	st.combatKills = nil
+	st.objTarget = nil
+	st.objAt = nil
+	st.enemyCache = nil
+	st.npcCache = nil
+	st.objCache = nil
+	st.boatCache = nil
+	st.markerCache = nil
+	st.equippedAt = 0
+	st.actionStarted = os.clock()
+	local now = os.clock()
+	if now - (st.lastNotify or 0) > 2 then
+		st.lastNotify = now
+		H.notify("História " .. ch.title .. " • " .. st.stepIndex .. "/" .. st.total .. ": " .. tostring(st.objective), H.accent)
+	end
+	H.storyUpdateStatus()
+end
+
+function H.storyComplete()
+	local st = H.story
+	if st.done then
+		return
+	end
+	st.done = true
+	H.flags.autoStory = false
+	H.storySyncSwitch()
+	H.setStatus("storyStatus", "Rota concluída!")
+	H.notify("Story Mode concluído: Solmar 1-4, Ilha Proibida 1-5 e Circus Town 1.", H.colors.green)
+end
+
+function H.storySkip()
+	local st = H.story
+	local ch = H.storyRoute[st.routeIndex]
+	if not ch then
+		return
+	end
+	local lockIsland, lockChapter, lockStep = ch.island, ch.chapter, st.stepIndex
+	if st.tracker and st.tracker.island == ch.island and st.tracker.chapter == ch.chapter then
+		lockStep = st.tracker.step
+	end
+	st.skipLock = { island = lockIsland, chapter = lockChapter, step = lockStep, expires = os.clock() + 20 }
+	st.chapterLock = nil
+	st.ignoreTrackerUntil = os.clock() + 20
+	st.actionDoneAt = nil
+	st.fallbackAt = nil
+	if st.stepIndex < #ch.steps then
+		st.stepIndex = st.stepIndex + 1
+		st.objective = ch.steps[st.stepIndex]
+		st.total = #ch.steps
+		H.storyOnStepChanged()
+		H.notify("Etapa pulada: " .. tostring(st.objective), H.colors.yellow)
+	else
+		H.storyNextChapter()
+	end
+end
+
+function H.storyNextChapter(quiet)
+	local st = H.story
+	local old = H.storyRoute[st.routeIndex]
+	if st.routeIndex < #H.storyRoute then
+		st.routeIndex = st.routeIndex + 1
+	else
+		H.storyComplete()
+		return
+	end
+	if old then
+		st.chapterLock = { island = old.island, chapter = old.chapter, expires = os.clock() + 30 }
+	end
+	st.skipLock = nil
+	local ch = H.storyRoute[st.routeIndex]
+	st.stepIndex = 1
+	st.total = #ch.steps
+	st.objective = ch.steps[1]
+	st.ignoreTrackerUntil = os.clock() + 15
+	H.storyOnStepChanged()
+	if not quiet then
+		H.notify("Capítulo: " .. ch.title, H.accent)
+	end
+end
+
+function H.storyReset()
+	local st = H.story
+	st.done = false
+	st.routeIndex = H.storyRangeStart()
+	local ch = H.storyRoute[st.routeIndex]
+	st.stepIndex = 1
+	st.total = ch and #ch.steps or 1
+	st.objective = ch and ch.steps[1] or nil
+	st.ignoreTrackerUntil = os.clock() + 10
+	st.tracker = nil
+	st.trackerObj = nil
+	st.anchors = {}
+	st.skipLock = nil
+	st.chapterLock = nil
+	H.storyOnStepChanged()
+	H.storySyncSwitch()
+	H.notify("Rota reiniciada em " .. (ch and ch.title or "--"), H.accent)
+end
+
+function H.storyUpdateStatus()
+	local st = H.story
+	local ch = H.storyRoute[st.routeIndex]
+	local obj = st.objective or (ch and ch.steps[st.stepIndex]) or "--"
+	local label = H.storyActLabel[st.act] or "Aguardando"
+	if not H.flags.autoStory then
+		H.setStatus("storyStatus", "Desligado")
+	elseif st.done then
+		H.setStatus("storyStatus", "Rota concluída!")
+	elseif ch and not H.storyInRange(ch) then
+		H.setStatus("storyStatus", "Fora da rota escolhida")
+	else
+		H.setStatus("storyStatus", label .. (st.tracker and " • tracker OK" or " • sem tracker"))
+	end
+	H.setStatus("storyIsland", ch and (ch.title .. " • " .. ch.island) or "--")
+	H.setStatus("storyStep", string.format("%d/%d • %s", st.stepIndex or 0, st.total or (ch and #ch.steps or 0), tostring(obj)))
+	H.setStatus("mapStatus", "Selecionada: " .. tostring(H.selectedMapIsland or H.values.mapIsland or "--"))
+end
+
+function H.doStory()
+	local st = H.story
+	if not st then
+		return false
+	end
+	if not H.flags.autoStory then
+		st.active = false
+		return false
+	end
+	local _, root = H.getChar()
+	if not root then
+		H.setStatus("storyStatus", "Sem personagem")
+		return true
+	end
+	st.active = true
+	local now = os.clock()
+	local tr = H.storyUpdateTracker()
+	if tr then
+		if st.skipLock then
+			if now > (st.skipLock.expires or 0) then
+				st.skipLock = nil
+			elseif st.skipLock.island == tr.island and st.skipLock.chapter == tr.chapter and st.skipLock.step == tr.step then
+				tr = nil
+			else
+				st.skipLock = nil
+			end
+		end
+	end
+	if tr and st.chapterLock then
+		if now > (st.chapterLock.expires or 0) then
+			st.chapterLock = nil
+		elseif st.chapterLock.island == tr.island and st.chapterLock.chapter == tr.chapter then
+			tr = nil
+		else
+			st.chapterLock = nil
+		end
+	end
+	if tr then
+		local ci = H.storyFindChapter(tr.island, tr.chapter)
+		if ci then
+			if now > (st.ignoreTrackerUntil or 0) then
+				local sameStep = (st.routeIndex == ci) and (st.stepIndex == tr.step)
+				local keyChanged = H.storyObjectiveKey(st.objective) ~= H.storyObjectiveKey(tr.objective)
+				st.routeIndex = ci
+				st.stepIndex = tr.step
+				st.total = tr.total
+				st.objective = tr.objective
+				if not sameStep then
+					H.storyOnStepChanged()
+				elseif keyChanged then
+					st.act = H.storyClassify(tr.objective)
+					st.npcTarget = nil
+					st.combatTarget = nil
+					st.objTarget = nil
+					st.actionStarted = now
+					H.storyUpdateStatus()
+				end
+			end
+		elseif H.storyBeyondRoute(tr.island, tr.chapter) then
+			H.storyComplete()
+			return true
+		else
+			H.setStatus("storyStatus", "Capítulo fora da rota: " .. tostring(tr.island) .. " " .. tostring(tr.chapter))
+			return true
+		end
+	end
+	local ch = H.storyRoute[st.routeIndex]
+	if not ch then
+		H.storyComplete()
+		return true
+	end
+	if not H.storyInRange(ch) then
+		H.setStatus("storyStatus", "Fora da rota escolhida")
+		H.storyUpdateStatus()
+		return true
+	end
+	if not st.objective then
+		st.objective = ch.steps[st.stepIndex] or ""
+		st.total = #ch.steps
+	end
+	if st.done then
+		H.setStatus("storyStatus", "Rota concluída")
+		return true
+	end
+	local act = H.storyClassify(st.objective)
+	st.act = act
+	st.actionStarted = st.actionStarted or now
+	if not tr and not st.actionDoneAt then
+		local limit = 0
+		if act == "fight" then
+			limit = 60
+		elseif act ~= "wait" then
+			limit = 20
+		end
+		if limit > 0 and now - st.actionStarted > limit then
+			H.storyMarkDone()
+		end
+	end
+	if now - (st.lastAction or 0) >= H.storyInterval() then
+		st.lastAction = now
+		if act == "talk" then
+			H.storyDoTalk(st.objective)
+		elseif act == "fight" then
+			H.storyDoFight(st.objective)
+		elseif act == "collect" then
+			H.storyDoCollect(st.objective)
+		elseif act == "listen" then
+			H.storyDoListen(st.objective)
+		elseif act == "sail" then
+			H.storyDoSail(st.objective)
+		elseif act == "travel" then
+			H.storyDoTravel(st.objective)
+		elseif act == "wait" then
+			H.storyDoWait(st.objective)
+		else
+			H.storyDoInteract(st.objective)
+		end
+	end
+	if not tr and st.actionDoneAt and now - st.actionDoneAt > 8 then
+		if not st.fallbackAt or now - st.fallbackAt > 3 then
+			st.fallbackAt = now
+			H.storyFallbackAdvance()
+		end
+	end
+	if st.routeIndex == #H.storyRoute and st.stepIndex >= (st.total or 1) and not tr and now - (st.lastSeenAt or now) > 30 then
+		H.storyComplete()
+	end
+	H.storyUpdateStatus()
+	return true
+end
+
+function H.selectMapIsland(name, doTeleport)
+	name = tostring(name or "")
+	if name == "" or name == "--" then
+		return
+	end
+	H.selectedMapIsland = name
+	H.values.mapIsland = name
+	H.setStatus("mapStatus", "Selecionada: " .. name)
+	if doTeleport and H.flags.mapTapTp then
+		H.mapTeleport(name)
+	end
+	if H.currentTab == "mapa" and H.renderTab then
+		H.renderTab("mapa")
+	end
+end
+
+function H.mapTeleport(name)
+	name = tostring(name or H.selectedMapIsland or H.values.mapIsland or "")
+	if name == "" or name == "--" then
+		H.notify("Escolha uma ilha.", H.colors.red)
+		return
+	end
+	H.selectedMapIsland = name
+	H.values.mapIsland = name
+	H.setStatus("mapStatus", "Teleportando: " .. name)
+	local aliases = H.mapAliases[name] or { name }
+	for _, alias in ipairs(aliases) do
+		local model = H.findModelByName(alias)
+		local pos = H.storyPos(model)
+		if pos then
+			H.teleportTo(pos)
+			H.notify("Teleportado para " .. name, H.colors.green)
+			return
+		end
+	end
+	H.fire("teleport", name)
+	H.notify("Ilha não encontrada no mapa. Pedido enviado.", H.colors.yellow)
+end
+
+function H.storyInit()
+	local st = H.story
+	st.routeIndex = H.storyRangeStart()
+	local ch = H.storyRoute[st.routeIndex]
+	st.stepIndex = 1
+	st.total = ch and #ch.steps or 1
+	st.objective = ch and ch.steps[1] or nil
+	st.act = st.objective and H.storyClassify(st.objective) or "idle"
+	st.actionStarted = os.clock()
+	st.done = false
+	st.skipLock = nil
+	st.chapterLock = nil
+	st.actionDoneAt = nil
+	st.fallbackAt = nil
+	st.npcTarget = nil
+	st.npcAt = nil
+	st.combatTarget = nil
+	st.combatStarted = nil
+	st.objTarget = nil
+	st.objAt = nil
+	st.missingSince = nil
+	if type(H.values.mapIsland) == "string" and H.values.mapIsland ~= "" then
+		H.selectedMapIsland = H.values.mapIsland
+	end
+end
+
+H.storyInit()
 
