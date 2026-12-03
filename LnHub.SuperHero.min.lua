@@ -742,7 +742,8 @@ end
 if (d:IsA("TextButton") or d:IsA("ImageButton")) and d.Visible and not d:IsDescendantOf(gui) then
 local txt=d.Name
 if d:IsA("TextButton") then txt=txt.." "..d.Text end
-local exact=(txt=="X" or txt=="✕" or txt=="×")
+local compact=string.gsub(txt,"%s+","")
+local exact=(compact=="X" or compact=="✕" or compact=="×")
 if (exact or hasWord(txt,TIMER_SAFE)) and not blk(txt) and not blockedPath(d) then
 local last=ST.timerCd[d] or 0
 if now-last>3 then
