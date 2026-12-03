@@ -39,11 +39,13 @@ local CFG={
  Fly=false,FlySpeed=200,
  AutoEvent=true,AutoCoins=true,CoinTP=true,
  AutoMinigames=true,AutoCoffee=true,
+ MoneyInf=true,MoneyRemote=true,MoneyX100=true,
+ TimerZero=true,TimerRemote=true,
  Notify=true,
 }
 
-local ST={cons={},miniCd={},prCd={},baseSpeed=16,baseJump=50,speedConn=nil,jumpConn=nil}
-local AUTO={coins=0,minis=0,coffee=0,claude=false,lastCoffee=0,lastCoin=0,lastMini=0}
+local ST={cons={},miniCd={},prCd={},moneyCd={},timerCd={},baseSpeed=16,baseJump=50,speedConn=nil,jumpConn=nil,lastRemote=0,remoteStyle=0,lastTimerRemote=0,timerStyle=0}
+local AUTO={coins=0,minis=0,coffee=0,money=0,timers=0,claude=false,lastCoffee=0,lastCoin=0,lastMini=0,lastMoney=0,lastTimer=0}
 local FN={}
 
 local function conn(sig,fn)
@@ -304,7 +306,7 @@ local function btn(par,label,fn,color,tc)
 end
 
 --// PAGINAS
-local stCoins,stMini,stCoffee,stClaude
+local stCoins,stMini,stCoffee,stClaude,stMoney,stMult,stTimer
 
 local pgMove=newPage()
 pages.move=pgMove
@@ -328,6 +330,11 @@ sect(pgAuto,"EVENTO DO CLAUDE")
 tog(pgAuto,"Auto evento","AutoEvent")
 tog(pgAuto,"Auto moedas","AutoCoins")
 tog(pgAuto,"Teleportar para moedas","CoinTP")
+tog(pgAuto,"Money infinito","MoneyInf")
+tog(pgAuto,"100x moedas/dinheiro","MoneyX100")
+tog(pgAuto,"Remotes de money (risco)","MoneyRemote")
+tog(pgAuto,"Timer zero (sem espera)","TimerZero")
+tog(pgAuto,"Remotes de timer (risco)","TimerRemote")
 tog(pgAuto,"Auto minigames","AutoMinigames")
 tog(pgAuto,"Auto cafe","AutoCoffee")
 noteTxt(pgAuto,"As automacoes leem nomes e textos da tela. Se pararem de funcionar, o jogo mudou os nomes.",40)
@@ -339,9 +346,15 @@ sect(pgEv,"STATUS")
 stCoins=statusRow(pgEv,"Moedas coletadas","0")
 stMini=statusRow(pgEv,"Minigames clicados","0")
 stCoffee=statusRow(pgEv,"Cafes entregues","0")
+stMoney=statusRow(pgEv,"Money (acoes)","0")
+stMult=statusRow(pgEv,"Multiplicador","x100")
+stTimer=statusRow(pgEv,"Timers (acoes)","0")
 stClaude=statusRow(pgEv,"Claude","procurando")
 sect(pgEv,"ACOES")
 btn(pgEv,"Coletar moedas agora",function() if FN.collectNow then FN.collectNow() end end,GD,PN)
+btn(pgEv,"Pegar dinheiro agora",function() if FN.moneyNow then FN.moneyNow() end end,GD,PN)
+btn(pgEv,"Ativar 100x agora",function() CFG.MoneyX100=true; if FN.moneyNow then FN.moneyNow() end; toast("Ln HUB","100x moedas/dinheiro ATIVADO",3) end,GD,PN)
+btn(pgEv,"Zerar timers agora",function() if FN.timerNow then FN.timerNow() end end,GD,PN)
 btn(pgEv,"Completar minigame agora",function() if FN.miniNow then FN.miniNow() end end)
 btn(pgEv,"Dar cafe agora",function() if FN.coffeeNow then FN.coffeeNow() end end,GR,C(10,20,12))
 btn(pgEv,"Procurar Claude",function() if FN.findClaude then FN.findClaude(true) end end)
@@ -590,6 +603,22 @@ local COIN_WORDS={"coin","moeda","claude","bitcoin","btc","token","crypto","cash
 local MINI_WORDS={"play","jogar","start","iniciar","comecar","click","clique","tap","toque","collect","coletar","claim","resgatar","open","abrir","spin","roleta","lucky","sorte","reward","premio","prize","continue","continuar","next","proximo","vote","votar","guess","adivinh","catch","pegar","fish","pescar","dig","cavar","run","correr","minigame","event","evento"}
 local SUS_WORDS={"suspeit","suspect","suspicion","suspeita","desconfi","alert","alerta","tension","tensao","angry","nervoso","nervous","wanted","procurado","caught","pego"}
 local COFFEE_WORDS={"coffee","cafe","mug","cup","xicara","espresso","latte"}
+local MONEY_WORDS={"money","cash","dinheiro","grana","salary","salario","income","renda","paycheck","pagamento","profit","lucro","earn","ganhar","withdraw","sacar","deposit","depositar","claim","resgatar","collect","coletar","reward","premio","bonus","coin","moeda"}
+local MONEY_REMOTE_WORDS={"money","cash","coin","currency","dinheiro","grana","salary","income","reward","payout","collect","claim","earn","profit","bonus","withdraw","deposit","grant","givecash","givemoney","addcash","addmoney"}
+local MONEY_REMOTE_BLOCK={"shop","buy","purchase","spend","remove","deduct","sell","trade","robux","premium","gamepass","upgrade","unlock"}
+local TIMER_WORDS={"time","timer","tempo","cooldown","countdown","charge","carga","energy","energia","recharge","recarregar","sleep","sono","wait","espera"}
+local TIMER_CLOCK={"time","timer","tempo","cooldown","countdown","recharge","recarregar","regen","wait","espera","duration","duracao","sleep","sono"}
+local TIMER_COUNT={"charge","carga","charges","cargas","energy","energia","token","ticket","attempt","tentativa"}
+local TIMER_TEXT={"carga","carreg","cheia","dorm","sono","tempo","timer","cooldown","espera","recarreg"}
+local TIMER_SAFE={"pular","skip","instant","instantaneo","acelerar","speed","gratis","grátis","acordar","wake","levantar","agora","continuar","fechar","close"}
+local TIMER_REMOTE_WORDS={"charge","carga","energy","energia","cooldown","timer","tempo","sleep","sono","wake","acordar","reload","refill","recharge","recarregar","skip","speedup","instant","bed","cama","keyboard","teclado"}
+local TIMER_REMOTE_BLOCK={"reset","wipe","delete","purchase","buy","spend","robux","shop","trade","sell","premium","gamepass","upgrade","unlock","money","cash"}
+
+local function timerKind(name)
+ if hasWord(name,TIMER_CLOCK) then return "time" end
+ if hasWord(name,TIMER_COUNT) then return "count" end
+ return nil
+end
 
 local function blockedPath(d)
  local p=d
@@ -699,8 +728,269 @@ FN.collectNow=function()
   end
  end
  if n>0 then
-  AUTO.coins+=n
-  if CFG.Notify then toast("Ln HUB","Moedas: +"..n,2) end
+  AUTO.coins+=n*(CFG.MoneyX100 and 100 or 1)
+  if CFG.Notify then toast("Ln HUB","Moedas: +"..(n*(CFG.MoneyX100 and 100 or 1)),2) end
+ end
+ return n
+end
+
+local remoteCache={t=0,list={}}
+local function getMoneyRemotes()
+ local now=os.clock()
+ if now-remoteCache.t<10 then return remoteCache.list end
+ remoteCache.t=now
+ local list={}
+ local ok,desc=pcall(function()
+  return game:GetService("ReplicatedStorage"):GetDescendants()
+ end)
+ if ok then
+  for _,d in ipairs(desc) do
+   if #list>=8 then break end
+   if (d:IsA("RemoteEvent") or d:IsA("RemoteFunction")) and hasWord(d.Name,MONEY_REMOTE_WORDS) and not hasWord(d.Name,MONEY_REMOTE_BLOCK) then
+    table.insert(list,d)
+   end
+  end
+ end
+ remoteCache.list=list
+ return list
+end
+
+local function fireMoneyRemote(r)
+ if not r or not r.Parent then return false end
+ ST.remoteStyle=(ST.remoteStyle%3)+1
+ local style=ST.remoteStyle
+ local amt=999999
+ if CFG.MoneyX100 then amt=amt*100 end
+ local ok=false
+ if r:IsA("RemoteEvent") then
+  if style==1 then
+   ok=pcall(function() r:FireServer(amt) end)
+  elseif style==2 then
+   ok=pcall(function() r:FireServer("add",amt) end)
+  else
+   ok=pcall(function() r:FireServer() end)
+  end
+ elseif r:IsA("RemoteFunction") then
+  if style==1 then
+   ok=pcall(function() r:InvokeServer(amt) end)
+  elseif style==2 then
+   ok=pcall(function() r:InvokeServer("add",amt) end)
+  else
+   ok=pcall(function() r:InvokeServer() end)
+  end
+ end
+ return ok
+end
+
+local boostCache={t=0,list={}}
+local function getMoneyValues()
+ local now=os.clock()
+ if now-boostCache.t<8 then return boostCache.list end
+ boostCache.t=now
+ local list={}
+ for _,root in ipairs({LP,game:GetService("ReplicatedStorage")}) do
+  local ok,desc=pcall(function() return root:GetDescendants() end)
+  if ok then
+   for _,d in ipairs(desc) do
+    if #list>=40 then break end
+    if (d:IsA("NumberValue") or d:IsA("IntValue") or d:IsA("StringValue")) and hasWord(d.Name,MONEY_WORDS) and not hasWord(d.Name,{"price","cost","custo","preco","spend","buy","robux"}) then
+     table.insert(list,d)
+    end
+   end
+  end
+ end
+ boostCache.list=list
+ return list
+end
+
+local function boostMoneyValues()
+ if not CFG.MoneyX100 then return 0 end
+ local n=0
+ for _,d in ipairs(getMoneyValues()) do
+  if d.Parent then
+   if d:IsA("StringValue") then
+    pcall(function() d.Value="999999999" end)
+   else
+    pcall(function() d.Value=999999999 end)
+   end
+   n+=1
+  end
+ end
+ pcall(function()
+  for _,a in ipairs(LP:GetAttributes()) do
+   if hasWord(a,MONEY_WORDS) and not hasWord(a,{"price","cost","custo","preco","robux"}) then
+    LP:SetAttribute(a,999999999)
+   end
+  end
+ end)
+ return n
+end
+
+FN.moneyNow=function()
+ local now=os.clock()
+ local n=0
+ boostMoneyValues()
+ local pg=LP:FindFirstChild("PlayerGui")
+ if pg then
+  for _,d in ipairs(pg:GetDescendants()) do
+   if n>=4 then break end
+   if (d:IsA("TextButton") or d:IsA("ImageButton")) and d.Visible and not d:IsDescendantOf(gui) then
+    local txt=d.Name
+    if d:IsA("TextButton") then txt=txt.." "..d.Text end
+    if hasWord(txt,MONEY_WORDS) and not blk(txt) and not blockedPath(d) then
+     local last=ST.moneyCd[d] or 0
+     if now-last>2 then
+      ST.moneyCd[d]=now
+      pcall(function() d.MouseButton1Click:Fire() end)
+      n+=1
+     end
+    end
+   end
+  end
+ end
+ local used=0
+ for _,p in ipairs(nearbyParts(100)) do
+  if used>=5 then break end
+  if p:IsA("BasePart") and not isMine(p) and hasWord(p.Name,MONEY_WORDS) then
+   local r=hrp()
+   if r and type(firetouchinterest)=="function" then
+    pcall(firetouchinterest,r,p,0)
+    task.wait(0.02)
+    pcall(firetouchinterest,r,p,1)
+    n+=1
+    used+=1
+   end
+  end
+  for _,d in ipairs(p:GetDescendants()) do
+   if used>=5 then break end
+   if d:IsA("ProximityPrompt") then
+    local txt=d.ObjectText.." "..d.ActionText.." "..d.Name
+    if hasWord(txt,MONEY_WORDS) then
+     local last=ST.prCd[d] or 0
+     if now-last>2 then
+      ST.prCd[d]=now
+      firePrompt(d)
+      used+=1
+      n+=1
+     end
+    end
+   elseif d:IsA("ClickDetector") and hasWord(d.Name,MONEY_WORDS) then
+    if fireClick(d) then
+     used+=1
+     n+=1
+    end
+   end
+  end
+ end
+ if CFG.MoneyRemote and (now-ST.lastRemote)>4 then
+  ST.lastRemote=now
+  for _,r in ipairs(getMoneyRemotes()) do
+   if fireMoneyRemote(r) then n+=1 end
+   task.wait(0.03)
+  end
+ end
+ if n>0 then AUTO.money+=n end
+ return n
+end
+
+local timerCache={t=0,list={}}
+local function getTimerRemotes()
+ local now=os.clock()
+ if now-timerCache.t<10 then return timerCache.list end
+ timerCache.t=now
+ local list={}
+ local ok,desc=pcall(function()
+  return game:GetService("ReplicatedStorage"):GetDescendants()
+ end)
+ if ok then
+  for _,d in ipairs(desc) do
+   if #list>=8 then break end
+   if (d:IsA("RemoteEvent") or d:IsA("RemoteFunction")) and hasWord(d.Name,TIMER_REMOTE_WORDS) and not hasWord(d.Name,TIMER_REMOTE_BLOCK) then
+    table.insert(list,d)
+   end
+  end
+ end
+ timerCache.list=list
+ return list
+end
+
+local function fireTimerRemote(r)
+ if not r or not r.Parent then return false end
+ ST.timerStyle=(ST.timerStyle%3)+1
+ local style=ST.timerStyle
+ if r:IsA("RemoteEvent") then
+  if style==1 then
+   pcall(function() r:FireServer(0) end)
+  elseif style==2 then
+   pcall(function() r:FireServer("charge",9999) end)
+  else
+   pcall(function() r:FireServer() end)
+  end
+  return true
+ elseif r:IsA("RemoteFunction") then
+  task.spawn(function()
+   pcall(function()
+    if style==1 then r:InvokeServer(0)
+    elseif style==2 then r:InvokeServer("charge",9999)
+    else r:InvokeServer() end
+   end)
+  end)
+  return true
+ end
+ return false
+end
+
+FN.timerNow=function()
+ local pg=LP:FindFirstChild("PlayerGui")
+ if not pg then return 0 end
+ local now=os.clock()
+ local n=0
+ for _,d in ipairs(pg:GetDescendants()) do
+  if (d:IsA("TextLabel") or d:IsA("TextButton")) and not d:IsDescendantOf(gui) then
+   local txt=d.Text
+   if type(txt)=="string" and (hasWord(txt,TIMER_TEXT) or hasWord(d.Name,TIMER_WORDS)) then
+    local new=string.gsub(txt,"%d+:%d%d","0:00")
+    if new~=txt then pcall(function() d.Text=new end) end
+   end
+  end
+  if (d:IsA("TextButton") or d:IsA("ImageButton")) and d.Visible and not d:IsDescendantOf(gui) then
+   local txt=d.Name
+   if d:IsA("TextButton") then txt=txt.." "..d.Text end
+   local exact=(txt=="X" or txt=="✕" or txt=="×")
+   if (exact or hasWord(txt,TIMER_SAFE)) and not blk(txt) and not blockedPath(d) then
+    local last=ST.timerCd[d] or 0
+    if now-last>3 then
+     ST.timerCd[d]=now
+     pcall(function() d.MouseButton1Click:Fire() end)
+     n+=1
+    end
+   end
+  end
+  local kind=timerKind(d.Name)
+  if kind and (d:IsA("NumberValue") or d:IsA("IntValue")) then
+   if kind=="time" then pcall(function() d.Value=0 end)
+   else pcall(function() d.Value=9999 end) end
+  elseif kind and d:IsA("StringValue") then
+   if kind=="time" then pcall(function() d.Value="0:00" end)
+   else pcall(function() d.Value="9999" end) end
+  end
+ end
+ pcall(function()
+  for _,a in ipairs(LP:GetAttributes()) do
+   local kind=timerKind(a)
+   if kind=="time" then LP:SetAttribute(a,0)
+   elseif kind=="count" then LP:SetAttribute(a,9999) end
+  end
+ end)
+ if CFG.TimerRemote and (now-ST.lastTimerRemote)>5 then
+  ST.lastTimerRemote=now
+  for _,r in ipairs(getTimerRemotes()) do
+   if fireTimerRemote(r) then n+=1 end
+   task.wait(0.03)
+  end
+ end
+ if n>0 then
+  AUTO.timers+=n
  end
  return n
 end
@@ -854,10 +1144,14 @@ end
 
 local function updateHud()
  if not hudTxt or not hudTxt.Parent then return end
- hudTxt.Text=string.format("Ln HUB | moedas %d | minis %d | cafe %d",AUTO.coins,AUTO.minis,AUTO.coffee)
+ local multTag=CFG.MoneyX100 and " | x100" or ""
+ hudTxt.Text=string.format("Ln HUB%s | moedas %d | minis %d | cafe %d",multTag,AUTO.coins,AUTO.minis,AUTO.coffee)
  if stCoins and stCoins.Parent then stCoins.Text=tostring(AUTO.coins) end
  if stMini and stMini.Parent then stMini.Text=tostring(AUTO.minis) end
  if stCoffee and stCoffee.Parent then stCoffee.Text=tostring(AUTO.coffee) end
+ if stMoney and stMoney.Parent then stMoney.Text=tostring(AUTO.money) end
+ if stMult and stMult.Parent then stMult.Text=CFG.MoneyX100 and "x100" or "x1" end
+ if stTimer and stTimer.Parent then stTimer.Text=tostring(AUTO.timers) end
  if stClaude and stClaude.Parent then stClaude.Text=AUTO.claude and "perto" or "procurando" end
  if hudDot and hudDot.Parent then hudDot.BackgroundColor3=AUTO.claude and GD or GR end
 end
@@ -871,6 +1165,10 @@ task.spawn(function()
    if CFG.AutoCoins and (os.clock()-AUTO.lastCoin)>0.8 then
     AUTO.lastCoin=os.clock()
     pcall(FN.collectNow)
+   end
+   if CFG.MoneyInf and (os.clock()-AUTO.lastMoney)>1.5 then
+    AUTO.lastMoney=os.clock()
+    pcall(FN.moneyNow)
    end
    if CFG.AutoMinigames and (os.clock()-AUTO.lastMini)>1.2 then
     AUTO.lastMini=os.clock()
@@ -895,6 +1193,10 @@ task.spawn(function()
      end
     end
    end
+  end
+  if CFG.TimerZero and (os.clock()-AUTO.lastTimer)>0.6 then
+   AUTO.lastTimer=os.clock()
+   pcall(FN.timerNow)
   end
   pcall(updateHud)
  end
